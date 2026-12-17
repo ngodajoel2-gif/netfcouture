@@ -60,7 +60,6 @@ async function ensurePatternForVideo(
   return prisma.pattern.create({
     data: {
       title,
-      pdfUrl: samplePdfUrl,
       fileUrl: samplePdfUrl,
       sizes,
       format,

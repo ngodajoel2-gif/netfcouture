@@ -61,7 +61,6 @@ export async function POST(req: NextRequest) {
       await prisma.pattern.create({
         data: {
           title: patternTitle,
-          pdfUrl: patternPdfUrl,
           fileUrl: patternPdfUrl,
           sizes: String(body.sizes || "34-46").trim() || "34-46",
           format: String(body.format || "PDF A4 & A0").trim() || "PDF A4 & A0",
