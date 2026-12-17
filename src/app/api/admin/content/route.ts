@@ -62,7 +62,6 @@ export async function POST(req: NextRequest) {
         data: {
           title: patternTitle,
           fileUrl: patternPdfUrl,
-          sizes: String(body.sizes || "34-46").trim() || "34-46",
           format: String(body.format || "PDF A4 & A0").trim() || "PDF A4 & A0",
           video: {
             connect: { id: createdVideo.id },

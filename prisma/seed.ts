@@ -49,7 +49,6 @@ async function ensureVideo(data: {
 async function ensurePatternForVideo(
   videoId: string,
   title: string,
-  sizes: string,
   format: string
 ) {
   const existing = await prisma.pattern.findFirst({
@@ -61,7 +60,6 @@ async function ensurePatternForVideo(
     data: {
       title,
       fileUrl: samplePdfUrl,
-      sizes,
       format,
       video: {
         connect: { id: videoId },
@@ -92,7 +90,6 @@ async function main() {
   await ensurePatternForVideo(
     vestVideo.id,
     "Patron Veste Tailleur Structurée (PDF A4 & A0)",
-    "34-48",
     "PDF A4 & A0"
   );
 
@@ -116,7 +113,6 @@ async function main() {
   await ensurePatternForVideo(
     dressVideo.id,
     "Patron Robe Portefeuille Fluide (PDF Multi-tailles)",
-    "XS-XL",
     "PDF A4"
   );
 
