@@ -1,12 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionFromCookies } from "@/lib/auth";
+import { getSessionCookieName, verifySessionToken } from "@/lib/auth";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const session = await getSessionFromCookies();
+    const cookieToken = req.cookies.get(getSessionCookieName())?.value || "";
+    const authHeader = req.headers.get("authorization") || "";
+    const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const rawToken = cookieToken || bearerToken;
+
+    const session = verifySessionToken(rawToken);
     if (!session) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
     }
 
     const dbUser = await prisma.user.findUnique({
@@ -15,31 +20,33 @@ export async function GET() {
         id: true,
         email: true,
         name: true,
-        isActiveSubscriber: true,
-        subscriptionEnd: true,
+        isSubscribed: true,
+        subscriptionEndsAt: true,
+        shopifyCustomerId: true,
       },
     });
 
     if (!dbUser) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
     }
 
-    const now = new Date();
-    const active =
-      dbUser.isActiveSubscriber &&
-      (!dbUser.subscriptionEnd || new Date(dbUser.subscriptionEnd) > now);
+    const isActive =
+      Boolean(dbUser.isSubscribed) &&
+      (!dbUser.subscriptionEndsAt || new Date(dbUser.subscriptionEndsAt) > new Date());
 
     return NextResponse.json({
+      authenticated: true,
       user: {
         id: dbUser.id,
         email: dbUser.email,
         name: dbUser.name,
-        isActiveSubscriber: active,
-        subscriptionEnd: dbUser.subscriptionEnd,
+        isActiveSubscriber: isActive,
+        subscriptionEnd: dbUser.subscriptionEndsAt,
+        shopifyCustomerId: dbUser.shopifyCustomerId,
       },
     });
   } catch (err) {
-    console.error("Session check error:", err);
-    return NextResponse.json({ user: null }, { status: 200 });
+    console.error("Auth me error:", err);
+    return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
   }
 }

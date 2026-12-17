@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { SESSION_COOKIE_NAME, signSessionToken, verifyPassword } from "@/lib/auth";
+import { createSessionToken, getSessionCookieName, verifyPassword } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,23 +10,28 @@ export async function POST(req: NextRequest) {
 
     if (!email || !password) {
       return NextResponse.json(
-        { error: "Veuillez renseigner l'e-mail et le mot de passe." },
+        { error: "Veuillez renseigner votre adresse e-mail et votre mot de passe." },
         { status: 400 }
       );
     }
 
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user || !user.passwordHash || !verifyPassword(password, user.passwordHash)) {
+    if (!user || !verifyPassword(password, user.password)) {
       return NextResponse.json(
-        { error: "Identifiants incorrects." },
+        { error: "Identifiants invalides." },
         { status: 401 }
       );
     }
 
-    const token = signSessionToken({
+    const isActive =
+      Boolean(user.isSubscribed) &&
+      (!user.subscriptionEndsAt || new Date(user.subscriptionEndsAt) > new Date());
+
+    const token = createSessionToken({
       userId: user.id,
       email: user.email,
-      isActiveSubscriber: user.isActiveSubscriber,
+      name: user.name,
+      isActiveSubscriber: isActive,
     });
 
     const res = NextResponse.json({
@@ -34,16 +39,17 @@ export async function POST(req: NextRequest) {
         id: user.id,
         email: user.email,
         name: user.name,
-        isActiveSubscriber: user.isActiveSubscriber,
+        isActiveSubscriber: isActive,
+        subscriptionEnd: user.subscriptionEndsAt,
       },
+      token,
     });
 
-    res.cookies.set(SESSION_COOKIE_NAME, token, {
+    res.cookies.set(getSessionCookieName(), token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 60 * 60 * 24 * 14,
+      maxAge: 60 * 60 * 24 * 30,
     });
 
     return res;

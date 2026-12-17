@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, SESSION_COOKIE_NAME, signSessionToken } from "@/lib/auth";
+import { createSessionToken, getSessionCookieName, hashPassword } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,42 +22,46 @@ export async function POST(req: NextRequest) {
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       return NextResponse.json(
-        { error: "Un compte existe déjà avec cet e-mail. Connectez-vous." },
+        { error: "Un compte existe déjà avec cette adresse e-mail." },
         { status: 409 }
       );
     }
 
-    const passwordHash = hashPassword(password);
     const user = await prisma.user.create({
       data: {
         email,
         name,
-        passwordHash,
-        isActiveSubscriber: false,
+        password: hashPassword(password),
+        isSubscribed: false,
       },
     });
 
-    const token = signSessionToken({
+    const token = createSessionToken({
       userId: user.id,
       email: user.email,
-      isActiveSubscriber: user.isActiveSubscriber,
+      name: user.name,
+      isActiveSubscriber: false,
     });
 
-    const res = NextResponse.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        isActiveSubscriber: user.isActiveSubscriber,
+    const res = NextResponse.json(
+      {
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          isActiveSubscriber: false,
+          subscriptionEnd: user.subscriptionEndsAt,
+        },
+        token,
       },
-    });
+      { status: 201 }
+    );
 
-    res.cookies.set(SESSION_COOKIE_NAME, token, {
+    res.cookies.set(getSessionCookieName(), token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 60 * 60 * 24 * 14,
+      maxAge: 60 * 60 * 24 * 30,
     });
 
     return res;
