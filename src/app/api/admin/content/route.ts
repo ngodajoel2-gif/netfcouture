@@ -1,0 +1,102 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getAdminSecret } from "@/lib/auth";
+
+function slugify(input: string): string {
+  return (
+    input
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") +
+    "-" +
+    Math.random().toString(36).slice(2, 7)
+  );
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const authHeader = req.headers.get("authorization") || "";
+    const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const body = await req.json();
+    const providedSecret = String(body.adminSecret || bearerToken || "").trim();
+
+    if (!providedSecret || providedSecret !== getAdminSecret()) {
+      return NextResponse.json({ error: "Accès admin refusé." }, { status: 401 });
+    }
+
+    const title = String(body.title || "").trim();
+    const description = String(body.description || "").trim();
+    const category = String(body.category || "FORMATION").trim();
+    const videoUrl = String(body.videoUrl || "").trim();
+    const thumbnailUrl = String(body.thumbnailUrl || "").trim();
+    const patternTitle = String(body.patternTitle || "").trim();
+    const patternPdfUrl = String(body.patternPdfUrl || "").trim();
+    const suppliesRaw = Array.isArray(body.supplies) ? body.supplies : [];
+
+    if (!title || !description || !videoUrl || !thumbnailUrl) {
+      return NextResponse.json(
+        { error: "Titre, description, URL vidéo et URL miniature sont requis." },
+        { status: 400 }
+      );
+    }
+
+    let createdPatternId: string | null = null;
+    if (patternTitle && patternPdfUrl) {
+      const pattern = await prisma.pattern.create({
+        data: {
+          title: patternTitle,
+          pdfUrl: patternPdfUrl,
+          sizes: String(body.sizes || "34-46").trim() || "34-46",
+        },
+      });
+      createdPatternId = pattern.id;
+    }
+
+    const suppliesToCreate = suppliesRaw
+      .map((s: { name?: string; quantity?: string; shopifyUrl?: string }) => ({
+        name: String(s.name || "").trim(),
+        quantity: String(s.quantity || "").trim(),
+        shopifyUrl: String(s.shopifyUrl || "").trim(),
+      }))
+      .filter((s: { name: string; quantity: string; shopifyUrl: string }) => s.name && s.quantity);
+
+    const video = await prisma.video.create({
+      data: {
+        title,
+        slug: slugify(title),
+        description,
+        category,
+        videoUrl,
+        thumbnailUrl,
+        isFeatured: Boolean(body.isFeatured),
+        patternId: createdPatternId,
+        supplies:
+          suppliesToCreate.length > 0
+            ? {
+                create: suppliesToCreate.map(
+                  (s: { name: string; quantity: string; shopifyUrl: string }) => ({
+                    name: s.name,
+                    quantity: s.quantity,
+                    shopifyUrl: s.shopifyUrl || null,
+                  })
+                ),
+              }
+            : undefined,
+      },
+      include: {
+        pattern: true,
+        supplies: true,
+      },
+    });
+
+    return NextResponse.json({ video }, { status: 201 });
+  } catch (err) {
+    console.error("Admin create content error:", err);
+    return NextResponse.json(
+      { error: "Erreur lors de l'enregistrement en base de données." },
+      { status: 500 }
+    );
+  }
+}
