@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  name               String?
+  password           String
+  isSubscribed       Boolean   @default(false)
+  shopifyCustomerId  String?   @unique
+  subscriptionEndsAt DateTime?
+  createdAt          DateTime  @default(now())
+}
+
+model Video {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  category    String
+  level       String
+  thumbnail   String
+  videoUrl    String
+  duration    String
+  isFeatured  Boolean   @default(false)
+  patterns    Pattern[]
+  supplies    Supply[]
+  createdAt   DateTime  @default(now())
+}
+
+model Pattern {
+  id      String @id @default(cuid())
+  title   String
+  format  String
+  fileUrl String
+  videoId String
+  video   Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+}
+
+model Supply {
+  id       String @id @default(cuid())
+  item     String
+  quantity String
+  videoId  String
+  video    Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+}
