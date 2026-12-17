@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Play,
   Download,
@@ -11,6 +11,9 @@ import {
   Users,
   ShoppingBag,
   X,
+  UserCheck,
+  LogOut,
+  ShieldCheck,
 } from 'lucide-react';
 
 type VideoItem = {
@@ -24,6 +27,14 @@ type VideoItem = {
   videoUrl: string;
   patterns: { id: string; title: string; format: string; size: string; fileUrl: string }[];
   supplies: { item: string; quantity: string }[];
+};
+
+type MemberUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  isActiveSubscriber: boolean;
+  subscriptionEnd?: string | null;
 };
 
 const CATALOG: VideoItem[] = [
@@ -91,35 +102,175 @@ export default function NetfcoutureHome() {
   const [activeTab, setActiveTab] = useState<'patterns' | 'supplies' | 'community'>('patterns');
   const [loopMode, setLoopMode] = useState(false);
 
+  // État Espace Membre
+  const [member, setMember] = useState<MemberUser | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [nameInput, setNameInput] = useState('');
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+
   const featured = CATALOG[0];
   const shopifyUrl =
     process.env.NEXT_PUBLIC_SHOPIFY_CHECKOUT_URL || 'https://ta-boutique.myshopify.com';
 
+  useEffect(() => {
+    let active = true;
+    const savedToken =
+      typeof window !== 'undefined' ? window.localStorage.getItem('netfcouture_token') || '' : '';
+
+    fetch('/api/auth/me', {
+      headers: savedToken ? { Authorization: `Bearer ${savedToken}` } : undefined,
+      credentials: 'include',
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return;
+        if (data?.authenticated && data?.user) {
+          setMember(data.user);
+        } else {
+          setMember(null);
+        }
+      })
+      .catch(() => {
+        if (active) setMember(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleAuthSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthNotice(null);
+    setAuthLoading(true);
+
+    try {
+      const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const payload =
+        authMode === 'login'
+          ? { email: emailInput, password: passwordInput }
+          : { name: nameInput, email: emailInput, password: passwordInput };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setAuthError(data?.error || 'Authentification impossible.');
+      } else {
+        if (data?.token && typeof window !== 'undefined') {
+          window.localStorage.setItem('netfcouture_token', data.token);
+        }
+        setMember(data.user || null);
+        setAuthNotice(
+          authMode === 'login'
+            ? 'Connexion réussie. Bienvenue dans votre espace membre.'
+            : 'Compte membre créé avec succès.'
+        );
+        setPasswordInput('');
+        setTimeout(() => {
+          setAuthModalOpen(false);
+          setAuthNotice(null);
+        }, 700);
+      }
+    } catch {
+      setAuthError('Erreur réseau lors de la requête.');
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  async function handleLogout() {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch {
+      // ignorer erreur réseau
+    }
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem('netfcouture_token');
+    }
+    setMember(null);
+  }
+
   return (
     <div className="min-h-screen bg-[#0B0B0F] text-white font-sans">
       {/* NAVBAR */}
-      <header className="fixed top-0 z-50 w-full flex items-center justify-between px-8 py-4 bg-gradient-to-b from-black/90 to-transparent backdrop-blur-sm">
+      <header className="fixed top-0 z-50 w-full flex flex-wrap items-center justify-between gap-3 px-6 md:px-8 py-4 bg-gradient-to-b from-black/95 to-transparent backdrop-blur-sm">
         <div className="flex items-center gap-2 text-2xl font-black tracking-widest">
           <Scissors className="text-amber-400 w-7 h-7" />
           <span>
             NETF<span className="text-amber-400">COUTURE</span>
           </span>
         </div>
-        <nav className="hidden md:flex items-center gap-6 text-sm text-neutral-300">
+
+        <nav className="hidden lg:flex items-center gap-6 text-sm text-neutral-300">
           <a href="#catalogue" className="hover:text-white transition">Formations</a>
           <a href="#catalogue" className="hover:text-white transition">Émissions</a>
           <a href="#catalogue" className="hover:text-white transition">Concours</a>
           <a href="#catalogue" className="hover:text-white transition">Patrons PDF</a>
+          <a href="/admin" className="flex items-center gap-1.5 text-amber-300/90 hover:text-amber-200 transition">
+            <ShieldCheck className="w-4 h-4" /> Admin
+          </a>
         </nav>
-        <a
-          href={shopifyUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-5 py-2.5 rounded-full text-sm transition"
-        >
-          <ShoppingBag className="w-4 h-4" />
-          S’abonner via Shopify
-        </a>
+
+        <div className="flex items-center gap-3">
+          {member ? (
+            <div className="flex items-center gap-2.5 bg-[#16161F] border border-white/15 px-3.5 py-2 rounded-full text-xs">
+              <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="font-semibold max-w-[150px] truncate">
+                {member.name || member.email}
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full font-bold ${
+                  member.isActiveSubscriber
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                    : 'bg-white/10 text-neutral-300'
+                }`}
+              >
+                {member.isActiveSubscriber ? 'Abonné' : 'Membre'}
+              </span>
+              <button
+                onClick={handleLogout}
+                title="Déconnexion"
+                className="p-1 rounded-full hover:bg-white/10 text-neutral-300 hover:text-white transition cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => {
+                setAuthError(null);
+                setAuthNotice(null);
+                setAuthMode('login');
+                setAuthModalOpen(true);
+              }}
+              className="px-4 py-2 rounded-full border border-white/25 hover:border-amber-400 text-sm font-semibold text-white transition cursor-pointer"
+            >
+              Connexion Membre
+            </button>
+          )}
+
+          <a
+            href={shopifyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-5 py-2.5 rounded-full text-sm transition"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            S’abonner via Shopify
+          </a>
+        </div>
       </header>
 
       {/* HERO BANNIÈRE */}
@@ -128,7 +279,7 @@ export default function NetfcoutureHome() {
         style={{ backgroundImage: `url(${featured.thumbnail})` }}
       >
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0F] via-[#0B0B0F]/50 to-transparent" />
-        <div className="relative z-10 max-w-2xl px-8 pb-20 space-y-5">
+        <div className="relative z-10 max-w-2xl px-6 md:px-8 pb-20 space-y-5">
           <span className="inline-flex items-center gap-2 bg-amber-400/20 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" /> Original NETFCOUTURE
           </span>
@@ -151,7 +302,7 @@ export default function NetfcoutureHome() {
       </section>
 
       {/* CATALOGUE STYLE NETFLIX */}
-      <main id="catalogue" className="px-8 pb-24 space-y-10 -mt-10 relative z-20">
+      <main id="catalogue" className="px-6 md:px-8 pb-24 space-y-10 -mt-10 relative z-20">
         <section>
           <h2 className="text-2xl font-bold mb-5">Tendances & Formations à la une</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -190,6 +341,117 @@ export default function NetfcoutureHome() {
           </div>
         </section>
       </main>
+
+      {/* MODALE CONNEXION / INSCRIPTION MEMBRE */}
+      {authModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#14141C] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setAuthError(null);
+                  }}
+                  className={`text-sm font-bold pb-1 border-b-2 transition cursor-pointer ${
+                    authMode === 'login'
+                      ? 'border-amber-400 text-amber-400'
+                      : 'border-transparent text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  Connexion
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('register');
+                    setAuthError(null);
+                  }}
+                  className={`text-sm font-bold pb-1 border-b-2 transition cursor-pointer ${
+                    authMode === 'register'
+                      ? 'border-amber-400 text-amber-400'
+                      : 'border-transparent text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  Créer un compte
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(false)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              {authMode === 'register' && (
+                <div>
+                  <label className="block text-xs text-neutral-300 mb-1">Nom ou pseudo</label>
+                  <input
+                    type="text"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    placeholder="Ex. Atelier Claire"
+                    className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs text-neutral-300 mb-1">Adresse e-mail</label>
+                <input
+                  type="email"
+                  required
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="membre@exemple.com"
+                  className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-neutral-300 mb-1">Mot de passe</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              {authError && (
+                <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
+                  {authError}
+                </p>
+              )}
+
+              {authNotice && (
+                <p className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2">
+                  {authNotice}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-black font-bold py-2.5 rounded-lg text-sm transition cursor-pointer"
+              >
+                {authLoading
+                  ? 'Traitement...'
+                  : authMode === 'login'
+                  ? 'Se connecter'
+                  : 'S’inscrire'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* LECTEUR VIDÉO + ONGLETS SOUS LA VIDÉO */}
       {selectedVideo && (
