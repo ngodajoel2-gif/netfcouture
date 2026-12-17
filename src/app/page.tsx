@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   RefreshCw,
   CreditCard,
+  Lock,
 } from 'lucide-react';
 
 type VideoPattern = {
@@ -59,9 +60,9 @@ const FALLBACK_CATALOG: VideoItem[] = [
     id: '1',
     title: 'La Veste Tailleur Parfaite',
     description:
-      'Maîtrisez la coupe, l’entoilage et la pose d’une doublure couture en 6 épisodes détaillés avec patrons multi-tailles inclus.',
+      'Maitrisez la coupe, l entoilage et la pose d une doublure couture en 6 episodes detailles avec patrons multi-tailles inclus.',
     category: 'Formation',
-    level: 'Intermédiaire',
+    level: 'Intermediaire',
     duration: '45 min',
     thumbnail: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1200&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
@@ -71,46 +72,46 @@ const FALLBACK_CATALOG: VideoItem[] = [
       { id: 'p2', title: 'Planche Imprimeur Grand Format', format: 'PDF A0', size: '22 Mo', fileUrl: '#' },
     ],
     supplies: [
-      { item: 'Gabardine de laine ou crêpe épais', quantity: '2,20 m (XS-M) / 2,60 m (L-5XL)' },
+      { item: 'Gabardine de laine ou crepe epais', quantity: '2,20 m (XS-M) / 2,60 m (L-5XL)' },
       { item: 'Doublure viscose / Bemberg', quantity: '1,60 m' },
-      { item: 'Thermocollant tissé', quantity: '1,00 m' },
-      { item: 'Boutons 22 mm', quantity: '4 pièces' },
+      { item: 'Thermocollant tisse', quantity: '1,00 m' },
+      { item: 'Boutons 22 mm', quantity: '4 pieces' },
     ],
   },
   {
     id: '2',
-    title: 'Défi Couture : 3 Heures, 1 Robe de Soirée',
+    title: 'Defi Couture : 3 Heures, 1 Robe de Soiree',
     description:
-      'Quatre créateurs s’affrontent sous tension avec 5 mètres de satin et un seul objectif : décrocher le titre de l’épisode.',
-    category: 'Émission',
+      'Quatre createurs s affrontent sous tension avec 5 metres de satin et un seul objectif : decrocher le titre de l episode.',
+    category: 'Emission',
     level: 'Tous niveaux',
     duration: '52 min',
     thumbnail: 'https://images.unsplash.com/photo-1520006403909-838d6b92c22e?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
     patterns: [
-      { id: 'p3', title: 'Patron Robe Drapée Express', format: 'PDF A4', size: '8 Mo', fileUrl: '#' },
+      { id: 'p3', title: 'Patron Robe Drapee Express', format: 'PDF A4', size: '8 Mo', fileUrl: '#' },
     ],
     supplies: [
       { item: 'Satin de soie ou polyester fluide', quantity: '3,00 m' },
-      { item: 'Fermeture éclair invisible 40 cm', quantity: '1 pièce' },
+      { item: 'Fermeture eclair invisible 40 cm', quantity: '1 piece' },
     ],
   },
   {
     id: '3',
     title: 'Concours Mensuel : Upcycling Denim',
     description:
-      'Transformez un vieux jean en pièce haute couture. Soumettez votre création et votez pour les finalistes du mois.',
+      'Transformez un vieux jean en piece haute couture. Soumettez votre creation et votez pour les finalistes du mois.',
     category: 'Concours',
-    level: 'Créatif',
+    level: 'Creatif',
     duration: '28 min',
     thumbnail: 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
     patterns: [
-      { id: 'p4', title: 'Guide de transformation & découpe', format: 'PDF A4', size: '5 Mo', fileUrl: '#' },
+      { id: 'p4', title: 'Guide de transformation et decoupe', format: 'PDF A4', size: '5 Mo', fileUrl: '#' },
     ],
     supplies: [
-      { item: 'Jean brut usagé', quantity: '2 pièces' },
-      { item: 'Aiguille Jeans n°100', quantity: '1 paquet' },
+      { item: 'Jean brut usage', quantity: '2 pieces' },
+      { item: 'Aiguille Jeans n 100', quantity: '1 paquet' },
     ],
   },
 ];
@@ -121,7 +122,6 @@ export default function NetfcoutureHome() {
   const [activeTab, setActiveTab] = useState<'patterns' | 'supplies' | 'community'>('patterns');
   const [loopMode, setLoopMode] = useState(false);
 
-  // État Espace Membre & Profil
   const [member, setMember] = useState<MemberUser | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [syncingStatus, setSyncingStatus] = useState(false);
@@ -137,14 +137,19 @@ export default function NetfcoutureHome() {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const featured = catalog.find((v) => v.isFeatured) || catalog[0] || FALLBACK_CATALOG[0];
+  const isSubscribed = Boolean(member?.isActiveSubscriber);
 
   async function refreshMemberSession(showFeedback = false) {
     if (showFeedback) setSyncingStatus(true);
     try {
       const savedToken =
         typeof window !== 'undefined' ? window.localStorage.getItem('netfcouture_token') || '' : '';
+      const headers: Record<string, string> = {};
+      if (savedToken) {
+        headers.Authorization = `Bearer ${savedToken}`;
+      }
       const res = await fetch('/api/auth/me', {
-        headers: savedToken ? { Authorization: `Bearer ${savedToken}` } : undefined,
+        headers,
         credentials: 'include',
         cache: 'no-store',
       });
@@ -155,7 +160,7 @@ export default function NetfcoutureHome() {
         setMember(null);
       }
     } catch {
-      // ignorer erreur réseau
+      // ignorer erreur reseau
     } finally {
       if (showFeedback) setSyncingStatus(false);
     }
@@ -179,9 +184,7 @@ export default function NetfcoutureHome() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('checkout') === 'return') {
-        setCheckoutBanner(
-          'Retour depuis Shopify : votre statut d’abonnement a été vérifié.'
-        );
+        setCheckoutBanner('Retour depuis Shopify : votre statut d abonnement a ete verifie.');
         window.history.replaceState({}, '', '/');
       }
     }
@@ -202,7 +205,7 @@ export default function NetfcoutureHome() {
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
     setAuthError(null);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+    setAuthNotice(null);
     setAuthLoading(true);
 
     try {
@@ -228,23 +231,23 @@ export default function NetfcoutureHome() {
         }
         const loggedUser: MemberUser | null = data.user || null;
         setMember(loggedUser);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+        setAuthNotice(
           authMode === 'login'
-            ? 'Connexion réussie.'
-            : 'Compte créé ! Redirection vers le paiement Shopify...'
+            ? 'Connexion reussie.'
+            : 'Compte cree ! Redirection vers le paiement Shopify...'
         );
         setPasswordInput('');
 
         setTimeout(() => {
           setAuthModalOpen(false);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+          setAuthNotice(null);
           if (authMode === 'register' && loggedUser && !loggedUser.isActiveSubscriber) {
             goToShopifyCheckout(loggedUser.email);
           }
         }, 650);
       }
     } catch {
-      setAuthError('Erreur réseau lors de la requête.');
+      setAuthError('Erreur reseau lors de la requete.');
     } finally {
       setAuthLoading(false);
     }
@@ -263,7 +266,6 @@ export default function NetfcoutureHome() {
 
   return (
     <div className="min-h-screen bg-[#0B0B0F] text-white font-sans">
-      {/* NAVBAR */}
       <header className="fixed top-0 z-50 w-full flex flex-wrap items-center justify-between gap-3 px-6 md:px-8 py-4 bg-gradient-to-b from-black/95 to-transparent backdrop-blur-sm">
         <div className="flex items-center gap-2 text-2xl font-black tracking-widest">
           <Scissors className="text-amber-400 w-7 h-7" />
@@ -274,7 +276,7 @@ export default function NetfcoutureHome() {
 
         <nav className="hidden lg:flex items-center gap-6 text-sm text-neutral-300">
           <a href="#catalogue" className="hover:text-white transition">Formations</a>
-          <a href="#catalogue" className="hover:text-white transition">Émissions</a>
+          <a href="#catalogue" className="hover:text-white transition">Emissions</a>
           <a href="#catalogue" className="hover:text-white transition">Concours</a>
           <a href="#catalogue" className="hover:text-white transition">Patrons PDF</a>
           <a href="/admin" className="flex items-center gap-1.5 text-amber-300/90 hover:text-amber-200 transition">
@@ -295,12 +297,12 @@ export default function NetfcoutureHome() {
               </span>
               <span
                 className={`px-2 py-0.5 rounded-full font-bold ${
-                  member.isActiveSubscriber
+                  isSubscribed
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
                     : 'bg-white/10 text-neutral-300'
                 }`}
               >
-                {member.isActiveSubscriber ? 'Abonné actif' : 'Profil'}
+                {isSubscribed ? 'Abonne actif' : 'Profil'}
               </span>
             </button>
           ) : (
@@ -308,7 +310,7 @@ export default function NetfcoutureHome() {
               type="button"
               onClick={() => {
                 setAuthError(null);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+                setAuthNotice(null);
                 setAuthMode('login');
                 setAuthModalOpen(true);
               }}
@@ -324,12 +326,11 @@ export default function NetfcoutureHome() {
             className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-5 py-2.5 rounded-full text-sm transition cursor-pointer"
           >
             <ShoppingBag className="w-4 h-4" />
-            S’abonner via Shopify
+            S abonner via Shopify
           </button>
         </div>
       </header>
 
-      {/* BANNIÈRE RETOUR PAIEMENT */}
       {checkoutBanner && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl bg-[#161A22] border border-amber-400/50 text-amber-200 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-xs shadow-xl">
           <span>{checkoutBanner}</span>
@@ -343,7 +344,6 @@ export default function NetfcoutureHome() {
         </div>
       )}
 
-      {/* HERO BANNIÈRE */}
       <section
         className="relative h-[80vh] w-full bg-cover bg-center flex items-end"
         style={{ backgroundImage: `url(${featured.thumbnail})` }}
@@ -366,16 +366,15 @@ export default function NetfcoutureHome() {
               }}
               className="flex items-center gap-2 bg-white text-black hover:bg-neutral-200 font-bold px-7 py-3 rounded-lg transition cursor-pointer"
             >
-              <Play className="w-5 h-5 fill-black" /> Regarder & Télécharger le patron
+              <Play className="w-5 h-5 fill-black" /> Regarder et Telecharger le patron
             </button>
           </div>
         </div>
       </section>
 
-      {/* CATALOGUE STYLE NETFLIX */}
       <main id="catalogue" className="px-6 md:px-8 pb-24 space-y-10 -mt-10 relative z-20">
         <section>
-          <h2 className="text-2xl font-bold mb-5">Tendances & Formations à la une</h2>
+          <h2 className="text-2xl font-bold mb-5">Tendances et Formations a la une</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {catalog.map((item) => (
               <div
@@ -413,14 +412,13 @@ export default function NetfcoutureHome() {
         </section>
       </main>
 
-      {/* ONGLET / MODALE PROFIL MEMBRE & RENOUVELLEMENT */}
       {profileOpen && member && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-[#14141C] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
                 <UserCheck className="w-5 h-5 text-amber-400" />
-                <h2 className="text-base font-bold">Mon Profil & Abonnement</h2>
+                <h2 className="text-base font-bold">Mon Profil et Abonnement</h2>
               </div>
               <button
                 type="button"
@@ -444,12 +442,12 @@ export default function NetfcoutureHome() {
                 <span className="text-neutral-400">Statut :</span>
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                    member.isActiveSubscriber
+                    isSubscribed
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
                       : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
                   }`}
                 >
-                  {member.isActiveSubscriber ? 'Abonnement actif' : 'Non abonné'}
+                  {isSubscribed ? 'Abonnement actif' : 'Non abonne'}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -457,7 +455,7 @@ export default function NetfcoutureHome() {
                 <span className="text-xs text-neutral-300">
                   {member.subscriptionEnd
                     ? new Date(member.subscriptionEnd).toLocaleDateString('fr-FR')
-                    : '—'}
+                    : '-'}
                 </span>
               </div>
             </div>
@@ -469,7 +467,7 @@ export default function NetfcoutureHome() {
                 className="flex-1 flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold py-2.5 px-4 rounded-lg text-sm transition cursor-pointer"
               >
                 <CreditCard className="w-4 h-4" />
-                {member.isActiveSubscriber ? 'Renouveler via Shopify' : 'Payer l’abonnement Shopify'}
+                {isSubscribed ? 'Renouveler via Shopify' : 'Payer l abonnement Shopify'}
               </button>
 
               <button
@@ -489,14 +487,13 @@ export default function NetfcoutureHome() {
                 onClick={handleLogout}
                 className="flex items-center gap-1.5 text-xs text-red-300 hover:text-red-200 transition cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" /> Se déconnecter
+                <LogOut className="w-3.5 h-3.5" /> Se deconnecter
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* MODALE CONNEXION / INSCRIPTION MEMBRE */}
       {authModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-[#14141C] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl">
@@ -528,7 +525,7 @@ export default function NetfcoutureHome() {
                       : 'border-transparent text-neutral-400 hover:text-white'
                   }`}
                 >
-                  Créer un compte
+                  Creer un compte
                 </button>
               </div>
               <button
@@ -574,7 +571,7 @@ export default function NetfcoutureHome() {
                   minLength={6}
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="********"
                   className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
                 />
               </div>
@@ -585,9 +582,9 @@ export default function NetfcoutureHome() {
                 </p>
               )}
 
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+              {authNotice && (
                 <p className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2">
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+                  {authNotice}
                 </p>
               )}
 
@@ -600,14 +597,13 @@ export default function NetfcoutureHome() {
                   ? 'Traitement...'
                   : authMode === 'login'
                   ? 'Se connecter'
-                  : 'Créer le compte & payer via Shopify'}
+                  : 'Creer le compte et payer via Shopify'}
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* LECTEUR VIDÉO + ONGLETS SOUS LA VIDÉO */}
       {selectedVideo && (
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md overflow-y-auto p-4 md:p-10">
           <div className="max-w-5xl mx-auto bg-[#13131A] rounded-2xl border border-white/10 overflow-hidden shadow-2xl">
@@ -639,17 +635,47 @@ export default function NetfcoutureHome() {
               </div>
             </div>
 
-            {/* VIDÉO */}
-            <div className="bg-black aspect-video w-full">
-              <video
-                src={selectedVideo.videoUrl}
-                controls
-                loop={loopMode}
-                className="w-full h-full"
-              />
+            <div className="bg-black aspect-video w-full relative flex items-center justify-center">
+              {isSubscribed ? (
+                <video
+                  src={selectedVideo.videoUrl}
+                  controls
+                  loop={loopMode}
+                  className="w-full h-full"
+                />
+              ) : (
+                <div className="p-6 text-center max-w-md space-y-4">
+                  <Lock className="w-10 h-10 text-amber-400 mx-auto" />
+                  <h3 className="text-lg font-bold">Contenu reserve aux abonnes actifs</h3>
+                  <p className="text-xs text-neutral-300">
+                    Activez votre abonnement via Shopify pour visionner la video et telecharger les patrons PDF.
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-3">
+                    {!member && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedVideo(null);
+                          setAuthMode('login');
+                          setAuthModalOpen(true);
+                        }}
+                        className="px-4 py-2 rounded-lg border border-white/25 text-xs font-semibold hover:border-amber-400 cursor-pointer"
+                      >
+                        Connexion / Creer un compte
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => goToShopifyCheckout()}
+                      className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-black text-xs font-bold cursor-pointer"
+                    >
+                      S abonner via Shopify
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* ONGLETS SOUS LA VIDÉO */}
             <div className="p-6">
               <div className="flex gap-6 border-b border-white/10 mb-6">
                 <button
@@ -661,7 +687,7 @@ export default function NetfcoutureHome() {
                       : 'border-transparent text-neutral-400 hover:text-white'
                   }`}
                 >
-                  Patrons & Fiches Techniques ({selectedVideo.patterns?.length || 0})
+                  Patrons et Fiches Techniques ({selectedVideo.patterns?.length || 0})
                 </button>
                 <button
                   type="button"
@@ -672,7 +698,7 @@ export default function NetfcoutureHome() {
                       : 'border-transparent text-neutral-400 hover:text-white'
                   }`}
                 >
-                  Fournitures & Métrage
+                  Fournitures et Metrage
                 </button>
                 <button
                   type="button"
@@ -683,7 +709,7 @@ export default function NetfcoutureHome() {
                       : 'border-transparent text-neutral-400 hover:text-white'
                   }`}
                 >
-                  Galerie de la communauté
+                  Galerie de la communaute
                 </button>
               </div>
 
@@ -700,15 +726,25 @@ export default function NetfcoutureHome() {
                           {[p.format, p.size].filter(Boolean).join(' • ') || 'Patron PDF'}
                         </p>
                       </div>
-                      <a
-                        href={p.fileUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        download
-                        className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-4 py-2 rounded-lg text-sm transition"
-                      >
-                        <Download className="w-4 h-4" /> Télécharger
-                      </a>
+                      {isSubscribed ? (
+                        <a
+                          href={p.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          download
+                          className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-4 py-2 rounded-lg text-sm transition"
+                        >
+                          <Download className="w-4 h-4" /> Telecharger
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => goToShopifyCheckout()}
+                          className="flex items-center gap-2 bg-white/10 hover:bg-white/15 text-amber-300 font-semibold px-3.5 py-2 rounded-lg text-xs transition cursor-pointer"
+                        >
+                          <Lock className="w-3.5 h-3.5" /> Abonnement requis
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -734,9 +770,9 @@ export default function NetfcoutureHome() {
               {activeTab === 'community' && (
                 <div className="text-center py-8 bg-[#1B1B24] rounded-xl border border-dashed border-white/15">
                   <Users className="w-8 h-8 text-amber-400 mx-auto mb-2" />
-                  <p className="font-semibold">Partagez votre création terminée</p>
+                  <p className="font-semibold">Partagez votre creation terminee</p>
                   <p className="text-xs text-neutral-400 mt-1">
-                    Les abonnés peuvent poster leurs photos et participer au concours mensuel.
+                    Les abonnes peuvent poster leurs photos et participer au concours mensuel.
                   </p>
                 </div>
               )}
