@@ -42,20 +42,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let createdPatternId: string | null = null;
-    if (patternTitle && patternPdfUrl) {
-      const pattern = await prisma.pattern.create({
-        data: {
-          title: patternTitle,
-          pdfUrl: patternPdfUrl,
-          fileUrl: patternPdfUrl,
-          sizes: String(body.sizes || "34-46").trim() || "34-46",
-          format: String(body.format || "PDF A4 & A0").trim() || "PDF A4 & A0",
-        },
-      });
-      createdPatternId = pattern.id;
-    }
-
     const suppliesToCreate = suppliesRaw
       .map((s: { name?: string; quantity?: string; shopifyUrl?: string }) => ({
         name: String(s.name || "").trim(),
@@ -64,7 +50,7 @@ export async function POST(req: NextRequest) {
       }))
       .filter((s: { name: string; quantity: string; shopifyUrl: string }) => s.name && s.quantity);
 
-    const video = await prisma.video.create({
+    const createdVideo = await prisma.video.create({
       data: {
         title,
         slug: slugify(title),
@@ -73,7 +59,6 @@ export async function POST(req: NextRequest) {
         videoUrl,
         thumbnailUrl,
         isFeatured: Boolean(body.isFeatured),
-        patternId: createdPatternId,
         supplies:
           suppliesToCreate.length > 0
             ? {
@@ -87,13 +72,32 @@ export async function POST(req: NextRequest) {
               }
             : undefined,
       },
+    });
+
+    if (patternTitle && patternPdfUrl) {
+      await prisma.pattern.create({
+        data: {
+          title: patternTitle,
+          pdfUrl: patternPdfUrl,
+          fileUrl: patternPdfUrl,
+          sizes: String(body.sizes || "34-46").trim() || "34-46",
+          format: String(body.format || "PDF A4 & A0").trim() || "PDF A4 & A0",
+          video: {
+            connect: { id: createdVideo.id },
+          },
+        },
+      });
+    }
+
+    const video = await prisma.video.findUnique({
+      where: { id: createdVideo.id },
       include: {
-        pattern: true,
+        patterns: true,
         supplies: true,
       },
     });
 
-    return NextResponse.json({ video }, { status: 201 });
+    return NextResponse.json({ video: video || createdVideo }, { status: 201 });
   } catch (err) {
     console.error("Admin create content error:", err);
     return NextResponse.json(

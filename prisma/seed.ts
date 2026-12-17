@@ -13,28 +13,33 @@ const prisma = new PrismaClient({ adapter });
 
 const samplePdfUrl = "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
 
+async function ensurePatternForVideo(
+  videoId: string,
+  title: string,
+  sizes: string,
+  format: string
+) {
+  const existing = await prisma.pattern.findFirst({
+    where: { videoId },
+  });
+  if (existing) return existing;
+
+  return prisma.pattern.create({
+    data: {
+      title,
+      pdfUrl: samplePdfUrl,
+      fileUrl: samplePdfUrl,
+      sizes,
+      format,
+      video: {
+        connect: { id: videoId },
+      },
+    },
+  });
+}
+
 async function main() {
-  const vestPattern = await prisma.pattern.create({
-    data: {
-      title: "Patron Veste Tailleur Structurée (PDF A4 & A0)",
-      pdfUrl: samplePdfUrl,
-      fileUrl: samplePdfUrl,
-      sizes: "34-48",
-      format: "PDF A4 & A0",
-    },
-  });
-
-  const dressPattern = await prisma.pattern.create({
-    data: {
-      title: "Patron Robe Portefeuille Fluide (PDF Multi-tailles)",
-      pdfUrl: samplePdfUrl,
-      fileUrl: samplePdfUrl,
-      sizes: "XS-XL",
-      format: "PDF A4",
-    },
-  });
-
-  await prisma.video.upsert({
+  const vestVideo = await prisma.video.upsert({
     where: { slug: "la-veste-tailleur-parfaite" },
     update: {},
     create: {
@@ -47,7 +52,6 @@ async function main() {
       thumbnailUrl:
         "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1400&q=80",
       isFeatured: true,
-      patternId: vestPattern.id,
       supplies: {
         create: [
           { name: "Lainage tailleur", quantity: "1.80 m", shopifyUrl: null },
@@ -58,7 +62,14 @@ async function main() {
     },
   });
 
-  await prisma.video.upsert({
+  await ensurePatternForVideo(
+    vestVideo.id,
+    "Patron Veste Tailleur Structurée (PDF A4 & A0)",
+    "34-48",
+    "PDF A4 & A0"
+  );
+
+  const dressVideo = await prisma.video.upsert({
     where: { slug: "robe-portefeuille-atelier-express" },
     update: {},
     create: {
@@ -71,7 +82,6 @@ async function main() {
       thumbnailUrl:
         "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1200&q=80",
       isFeatured: false,
-      patternId: dressPattern.id,
       supplies: {
         create: [
           { name: "Crêpe ou viscose fluide", quantity: "2.20 m", shopifyUrl: null },
@@ -80,6 +90,13 @@ async function main() {
       },
     },
   });
+
+  await ensurePatternForVideo(
+    dressVideo.id,
+    "Patron Robe Portefeuille Fluide (PDF Multi-tailles)",
+    "XS-XL",
+    "PDF A4"
+  );
 
   await prisma.video.upsert({
     where: { slug: "les-rois-de-la-retouche-s01e01" },
