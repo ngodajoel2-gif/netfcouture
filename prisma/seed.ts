@@ -40,7 +40,12 @@ async function ensureVideo(data: {
       duration: data.duration,
       isFeatured: data.isFeatured,
       supplies: {
-        create: data.supplies,
+        create: data.supplies.map((s) => ({
+          item: s.name,
+          name: s.name,
+          quantity: s.quantity,
+          shopifyUrl: s.shopifyUrl,
+        })),
       },
     },
   });
