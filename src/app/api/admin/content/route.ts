@@ -2,19 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminSecret } from "@/lib/auth";
 
-function slugify(input: string): string {
-  return (
-    input
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") +
-    "-" +
-    Math.random().toString(36).slice(2, 7)
-  );
-}
-
 export async function POST(req: NextRequest) {
   try {
     const authHeader = req.headers.get("authorization") || "";
@@ -29,13 +16,15 @@ export async function POST(req: NextRequest) {
     const title = String(body.title || "").trim();
     const description = String(body.description || "").trim();
     const category = String(body.category || "FORMATION").trim();
+    const level = String(body.level || "Tous niveaux").trim();
+    const duration = String(body.duration || "30 min").trim();
     const videoUrl = String(body.videoUrl || "").trim();
-    const thumbnailUrl = String(body.thumbnailUrl || "").trim();
+    const thumbnail = String(body.thumbnail || body.thumbnailUrl || "").trim();
     const patternTitle = String(body.patternTitle || "").trim();
     const patternPdfUrl = String(body.patternPdfUrl || "").trim();
     const suppliesRaw = Array.isArray(body.supplies) ? body.supplies : [];
 
-    if (!title || !description || !videoUrl || !thumbnailUrl) {
+    if (!title || !description || !videoUrl || !thumbnail) {
       return NextResponse.json(
         { error: "Titre, description, URL vidéo et URL miniature sont requis." },
         { status: 400 }
@@ -53,11 +42,12 @@ export async function POST(req: NextRequest) {
     const createdVideo = await prisma.video.create({
       data: {
         title,
-        slug: slugify(title),
         description,
         category,
+        level,
+        duration,
         videoUrl,
-        thumbnailUrl,
+        thumbnail,
         isFeatured: Boolean(body.isFeatured),
         supplies:
           suppliesToCreate.length > 0
