@@ -11,11 +11,14 @@ const pool = new pg.Pool({ connectionString });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
+const samplePdfUrl = "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf";
+
 async function main() {
   const vestPattern = await prisma.pattern.create({
     data: {
       title: "Patron Veste Tailleur Structurée (PDF A4 & A0)",
-      pdfUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      pdfUrl: samplePdfUrl,
+      fileUrl: samplePdfUrl,
       sizes: "34-48",
       format: "PDF A4 & A0",
     },
@@ -24,7 +27,8 @@ async function main() {
   const dressPattern = await prisma.pattern.create({
     data: {
       title: "Patron Robe Portefeuille Fluide (PDF Multi-tailles)",
-      pdfUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+      pdfUrl: samplePdfUrl,
+      fileUrl: samplePdfUrl,
       sizes: "XS-XL",
       format: "PDF A4",
     },

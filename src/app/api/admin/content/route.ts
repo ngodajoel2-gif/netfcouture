@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     const providedSecret = String(body.adminSecret || bearerToken || "").trim();
 
     if (!providedSecret || providedSecret !== getAdminSecret()) {
-      return NextResponse.json({ error: "AccÃ¨s admin refusÃ©." }, { status: 401 });
+      return NextResponse.json({ error: "Accès admin refusé." }, { status: 401 });
     }
 
     const title = String(body.title || "").trim();
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
 
     if (!title || !description || !videoUrl || !thumbnailUrl) {
       return NextResponse.json(
-        { error: "Titre, description, URL vidÃ©o et URL miniature sont requis." },
+        { error: "Titre, description, URL vidéo et URL miniature sont requis." },
         { status: 400 }
       );
     }
@@ -48,7 +48,9 @@ export async function POST(req: NextRequest) {
         data: {
           title: patternTitle,
           pdfUrl: patternPdfUrl,
-          sizes: String(body.sizes || "34-46").trim() || "34-46",`n          format: String(body.format || "PDF A4 & A0").trim() || "PDF A4 & A0",
+          fileUrl: patternPdfUrl,
+          sizes: String(body.sizes || "34-46").trim() || "34-46",
+          format: String(body.format || "PDF A4 & A0").trim() || "PDF A4 & A0",
         },
       });
       createdPatternId = pattern.id;
@@ -95,7 +97,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("Admin create content error:", err);
     return NextResponse.json(
-      { error: "Erreur lors de l'enregistrement en base de donnÃ©es." },
+      { error: "Erreur lors de l'enregistrement en base de données." },
       { status: 500 }
     );
   }
