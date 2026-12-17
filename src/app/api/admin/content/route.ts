@@ -33,11 +33,11 @@ export async function POST(req: NextRequest) {
 
     const suppliesToCreate = suppliesRaw
       .map((s: { item?: string; name?: string; quantity?: string; shopifyUrl?: string }) => ({
-        label: String(s.item || s.name || "").trim(),
+        item: String(s.item || s.name || "").trim(),
         quantity: String(s.quantity || "").trim(),
         shopifyUrl: String(s.shopifyUrl || "").trim(),
       }))
-      .filter((s: { label: string; quantity: string; shopifyUrl: string }) => s.label && s.quantity);
+      .filter((s: { item: string; quantity: string; shopifyUrl: string }) => s.item && s.quantity);
 
     const createdVideo = await prisma.video.create({
       data: {
@@ -53,9 +53,8 @@ export async function POST(req: NextRequest) {
           suppliesToCreate.length > 0
             ? {
                 create: suppliesToCreate.map(
-                  (s: { label: string; quantity: string; shopifyUrl: string }) => ({
-                    item: s.label,
-                    name: s.label,
+                  (s: { item: string; quantity: string; shopifyUrl: string }) => ({
+                    item: s.item,
                     quantity: s.quantity,
                     shopifyUrl: s.shopifyUrl || null,
                   })

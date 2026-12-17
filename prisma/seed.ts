@@ -22,7 +22,7 @@ async function ensureVideo(data: {
   videoUrl: string;
   duration: string;
   isFeatured: boolean;
-  supplies: { name: string; quantity: string; shopifyUrl: string | null }[];
+  supplies: { item: string; quantity: string; shopifyUrl: string | null }[];
 }) {
   const existing = await prisma.video.findFirst({
     where: { title: data.title },
@@ -40,12 +40,7 @@ async function ensureVideo(data: {
       duration: data.duration,
       isFeatured: data.isFeatured,
       supplies: {
-        create: data.supplies.map((s) => ({
-          item: s.name,
-          name: s.name,
-          quantity: s.quantity,
-          shopifyUrl: s.shopifyUrl,
-        })),
+        create: data.supplies,
       },
     },
   });
@@ -89,9 +84,9 @@ async function main() {
     duration: "42 min",
     isFeatured: true,
     supplies: [
-      { name: "Lainage tailleur", quantity: "1.80 m", shopifyUrl: null },
-      { name: "Tissu doublure satin ou acétate", quantity: "1.40 m", shopifyUrl: null },
-      { name: "Entoilage tissé moyen", quantity: "1.00 m", shopifyUrl: null },
+      { item: "Lainage tailleur", quantity: "1.80 m", shopifyUrl: null },
+      { item: "Tissu doublure satin ou acétate", quantity: "1.40 m", shopifyUrl: null },
+      { item: "Entoilage tissé moyen", quantity: "1.00 m", shopifyUrl: null },
     ],
   });
 
@@ -114,8 +109,8 @@ async function main() {
     duration: "28 min",
     isFeatured: false,
     supplies: [
-      { name: "Crêpe ou viscose fluide", quantity: "2.20 m", shopifyUrl: null },
-      { name: "Fil polyester assorti", quantity: "2 bobines", shopifyUrl: null },
+      { item: "Crêpe ou viscose fluide", quantity: "2.20 m", shopifyUrl: null },
+      { item: "Fil polyester assorti", quantity: "2 bobines", shopifyUrl: null },
     ],
   });
 
@@ -138,8 +133,8 @@ async function main() {
     duration: "45 min",
     isFeatured: false,
     supplies: [
-      { name: "Aiguilles machine universelles 80/12", quantity: "1 boîte", shopifyUrl: null },
-      { name: "Ciseaux de tailleur", quantity: "1 paire", shopifyUrl: null },
+      { item: "Aiguilles machine universelles 80/12", quantity: "1 boîte", shopifyUrl: null },
+      { item: "Ciseaux de tailleur", quantity: "1 paire", shopifyUrl: null },
     ],
   });
 
@@ -155,7 +150,7 @@ async function main() {
     duration: "54 min",
     isFeatured: false,
     supplies: [
-      { name: "Craie tailleur & règle japonaise", quantity: "1 kit", shopifyUrl: null },
+      { item: "Craie tailleur & règle japonaise", quantity: "1 kit", shopifyUrl: null },
     ],
   });
 
