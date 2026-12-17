@@ -17,6 +17,7 @@ async function main() {
       title: "Patron Veste Tailleur Structurée (PDF A4 & A0)",
       pdfUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
       sizes: "34-48",
+      format: "PDF A4 & A0",
     },
   });
 
@@ -25,6 +26,7 @@ async function main() {
       title: "Patron Robe Portefeuille Fluide (PDF Multi-tailles)",
       pdfUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
       sizes: "XS-XL",
+      format: "PDF A4",
     },
   });
 
@@ -56,7 +58,7 @@ async function main() {
     where: { slug: "robe-portefeuille-atelier-express" },
     update: {},
     create: {
-      title: "Robe Portefeuille — Atelier Express",
+      title: "Robe Portefeuille - Atelier Express",
       slug: "robe-portefeuille-atelier-express",
       description:
         "Apprenez à gérer les angles arrondis, le biais continu et le tombé fluide d'une robe portefeuille sans prise de tête.",
@@ -79,7 +81,7 @@ async function main() {
     where: { slug: "les-rois-de-la-retouche-s01e01" },
     update: {},
     create: {
-      title: "Les Rois de la Retouche — Épisode 1",
+      title: "Les Rois de la Retouche - Épisode 1",
       slug: "les-rois-de-la-retouche-s01e01",
       description:
         "Défi chronométré entre créateurs : transformer une pièce fripée et trop grande en création ajustée en 45 minutes.",
@@ -101,7 +103,7 @@ async function main() {
     where: { slug: "grand-concours-haute-couture-2026" },
     update: {},
     create: {
-      title: "Grand Concours Haute Couture — Édition 2026",
+      title: "Grand Concours Haute Couture - Édition 2026",
       slug: "grand-concours-haute-couture-2026",
       description:
         "Découvrez les finalistes, le thème imposé et les critères d'évaluation du concours officiel NETFCOUTURE.",
