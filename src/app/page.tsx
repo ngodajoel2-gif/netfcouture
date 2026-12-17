@@ -134,7 +134,7 @@ export default function NetfcoutureHome() {
   const [passwordInput, setPasswordInput] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [authNotice, setAuthNotice] = useState<string | null);
+  const [authNotice, setAuthNotice] = useState<string | null>(;
 
   const featured = catalog.find((v) => v.isFeatured) || catalog[0] || FALLBACK_CATALOG[0];
 
