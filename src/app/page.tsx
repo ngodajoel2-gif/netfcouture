@@ -292,9 +292,7 @@ export default function NetfcoutureHome() {
           )}
 
           <a
-            href={shopifyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            href="/api/checkout"
             className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-5 py-2.5 rounded-full text-sm transition"
           >
             <ShoppingBag className="w-4 h-4" />
