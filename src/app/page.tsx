@@ -16,6 +16,20 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
+type VideoPattern = {
+  id: string;
+  title: string;
+  format?: string | null;
+  size?: string | null;
+  fileUrl: string;
+};
+
+type VideoSupply = {
+  id?: string;
+  item: string;
+  quantity: string;
+};
+
 type VideoItem = {
   id: string;
   title: string;
@@ -25,8 +39,9 @@ type VideoItem = {
   duration: string;
   thumbnail: string;
   videoUrl: string;
-  patterns: { id: string; title: string; format: string; size: string; fileUrl: string }[];
-  supplies: { item: string; quantity: string }[];
+  isFeatured?: boolean;
+  patterns: VideoPattern[];
+  supplies: VideoSupply[];
 };
 
 type MemberUser = {
@@ -37,7 +52,7 @@ type MemberUser = {
   subscriptionEnd?: string | null;
 };
 
-const CATALOG: VideoItem[] = [
+const FALLBACK_CATALOG: VideoItem[] = [
   {
     id: '1',
     title: 'La Veste Tailleur Parfaite',
@@ -48,6 +63,7 @@ const CATALOG: VideoItem[] = [
     duration: '45 min',
     thumbnail: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1200&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    isFeatured: true,
     patterns: [
       { id: 'p1', title: 'Patron Veste Tailleur (XS au 5XL)', format: 'PDF A4 / US Letter', size: '14 Mo', fileUrl: '#' },
       { id: 'p2', title: 'Planche Imprimeur Grand Format', format: 'PDF A0', size: '22 Mo', fileUrl: '#' },
@@ -98,6 +114,7 @@ const CATALOG: VideoItem[] = [
 ];
 
 export default function NetfcoutureHome() {
+  const [catalog, setCatalog] = useState<VideoItem[]>(FALLBACK_CATALOG);
   const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
   const [activeTab, setActiveTab] = useState<'patterns' | 'supplies' | 'community'>('patterns');
   const [loopMode, setLoopMode] = useState(false);
@@ -113,12 +130,25 @@ export default function NetfcoutureHome() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
-  const featured = CATALOG[0];
+  const featured = catalog.find((v) => v.isFeatured) || catalog[0] || FALLBACK_CATALOG[0];
   const shopifyUrl =
     process.env.NEXT_PUBLIC_SHOPIFY_CHECKOUT_URL || 'https://ta-boutique.myshopify.com';
 
   useEffect(() => {
     let active = true;
+
+    fetch('/api/videos', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return;
+        if (Array.isArray(data?.videos) && data.videos.length > 0) {
+          setCatalog(data.videos);
+        }
+      })
+      .catch(() => {
+        // conserver FALLBACK_CATALOG en cas d'erreur réseau
+      });
+
     const savedToken =
       typeof window !== 'undefined' ? window.localStorage.getItem('netfcouture_token') || '' : '';
 
@@ -306,7 +336,7 @@ export default function NetfcoutureHome() {
         <section>
           <h2 className="text-2xl font-bold mb-5">Tendances & Formations à la une</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {CATALOG.map((item) => (
+            {catalog.map((item) => (
               <div
                 key={item.id}
                 onClick={() => {
@@ -333,7 +363,7 @@ export default function NetfcoutureHome() {
                 <div className="p-4 space-y-1">
                   <h3 className="font-bold text-lg">{item.title}</h3>
                   <p className="text-xs text-neutral-400">
-                    {item.level} • {item.duration} • {item.patterns.length} patron(s) PDF
+                    {item.level} • {item.duration} • {item.patterns?.length || 0} patron(s) PDF
                   </p>
                 </div>
               </div>
@@ -504,7 +534,7 @@ export default function NetfcoutureHome() {
                       : 'border-transparent text-neutral-400 hover:text-white'
                   }`}
                 >
-                  Patrons & Fiches Techniques ({selectedVideo.patterns.length})
+                  Patrons & Fiches Techniques ({selectedVideo.patterns?.length || 0})
                 </button>
                 <button
                   onClick={() => setActiveTab('supplies')}
@@ -531,7 +561,7 @@ export default function NetfcoutureHome() {
               {/* CONTENU ONGLET 1 : PATRONS */}
               {activeTab === 'patterns' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {selectedVideo.patterns.map((p) => (
+                  {(selectedVideo.patterns || []).map((p) => (
                     <div
                       key={p.id}
                       className="flex items-center justify-between bg-[#1B1B24] p-4 rounded-xl border border-white/10"
@@ -539,11 +569,13 @@ export default function NetfcoutureHome() {
                       <div>
                         <p className="font-semibold">{p.title}</p>
                         <p className="text-xs text-neutral-400">
-                          {p.format} • {p.size}
+                          {[p.format, p.size].filter(Boolean).join(' • ') || 'Patron PDF'}
                         </p>
                       </div>
                       <a
                         href={p.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         download
                         className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-4 py-2 rounded-lg text-sm transition"
                       >
@@ -557,9 +589,9 @@ export default function NetfcoutureHome() {
               {/* CONTENU ONGLET 2 : FOURNITURES */}
               {activeTab === 'supplies' && (
                 <div className="space-y-3">
-                  {selectedVideo.supplies.map((s, idx) => (
+                  {(selectedVideo.supplies || []).map((s, idx) => (
                     <div
-                      key={idx}
+                      key={s.id || idx}
                       className="flex items-center justify-between bg-[#1B1B24] px-4 py-3 rounded-lg border border-white/5"
                     >
                       <span className="flex items-center gap-2.5">
