@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
-import { createSessionToken, getSessionCookieName, verifyPassword } from "@/lib/auth";
+import { verifyPassword } from "@/lib/auth";
+
+const COOKIE_NAME = "netfcouture_session";
+
+function signToken(payload: Record<string, unknown>): string {
+  const secret = process.env.AUTH_SECRET || process.env.SESSION_SECRET || "netfcouture-dev-secret";
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const sig = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
+  return `${encoded}.${sig}`;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -27,11 +37,12 @@ export async function POST(req: NextRequest) {
       Boolean(user.isSubscribed) &&
       (!user.subscriptionEndsAt || new Date(user.subscriptionEndsAt) > new Date());
 
-    const token = createSessionToken({
+    const token = signToken({
       userId: user.id,
       email: user.email,
       name: user.name,
       isActiveSubscriber: isActive,
+      exp: Date.now() + 1000 * 60 * 60 * 24 * 30,
     });
 
     const res = NextResponse.json({
@@ -45,7 +56,7 @@ export async function POST(req: NextRequest) {
       token,
     });
 
-    res.cookies.set(getSessionCookieName(), token, {
+    res.cookies.set(COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
       path: "/",
