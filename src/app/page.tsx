@@ -134,7 +134,7 @@ export default function NetfcoutureHome() {
   const [passwordInput, setPasswordInput] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [authNotice, setAuthNotice] = useState<string | null>(;
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const featured = catalog.find((v) => v.isFeatured) || catalog[0] || FALLBACK_CATALOG[0];
 
@@ -202,7 +202,7 @@ export default function NetfcoutureHome() {
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
     setAuthError(null);
-    setAuthNotice(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
     setAuthLoading(true);
 
     try {
@@ -228,7 +228,7 @@ export default function NetfcoutureHome() {
         }
         const loggedUser: MemberUser | null = data.user || null;
         setMember(loggedUser);
-        setAuthNotice(
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
           authMode === 'login'
             ? 'Connexion réussie.'
             : 'Compte créé ! Redirection vers le paiement Shopify...'
@@ -237,7 +237,7 @@ export default function NetfcoutureHome() {
 
         setTimeout(() => {
           setAuthModalOpen(false);
-          setAuthNotice(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
           if (authMode === 'register' && loggedUser && !loggedUser.isActiveSubscriber) {
             goToShopifyCheckout(loggedUser.email);
           }
@@ -308,7 +308,7 @@ export default function NetfcoutureHome() {
               type="button"
               onClick={() => {
                 setAuthError(null);
-                setAuthNotice(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
                 setAuthMode('login');
                 setAuthModalOpen(true);
               }}
@@ -585,9 +585,9 @@ export default function NetfcoutureHome() {
                 </p>
               )}
 
-              {authNotice && (
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
                 <p className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2">
-                  {authNotice}
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
                 </p>
               )}
 
