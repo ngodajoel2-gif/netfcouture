@@ -14,6 +14,8 @@ import {
   UserCheck,
   LogOut,
   ShieldCheck,
+  RefreshCw,
+  CreditCard,
 } from 'lucide-react';
 
 type VideoPattern = {
@@ -119,8 +121,12 @@ export default function NetfcoutureHome() {
   const [activeTab, setActiveTab] = useState<'patterns' | 'supplies' | 'community'>('patterns');
   const [loopMode, setLoopMode] = useState(false);
 
-  // État Espace Membre
+  // État Espace Membre & Profil
   const [member, setMember] = useState<MemberUser | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [syncingStatus, setSyncingStatus] = useState(false);
+  const [checkoutBanner, setCheckoutBanner] = useState<string | null>(null);
+
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [nameInput, setNameInput] = useState('');
@@ -128,11 +134,32 @@ export default function NetfcoutureHome() {
   const [passwordInput, setPasswordInput] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null);
 
   const featured = catalog.find((v) => v.isFeatured) || catalog[0] || FALLBACK_CATALOG[0];
-  const shopifyUrl =
-    process.env.NEXT_PUBLIC_SHOPIFY_CHECKOUT_URL || 'https://ta-boutique.myshopify.com';
+
+  async function refreshMemberSession(showFeedback = false) {
+    if (showFeedback) setSyncingStatus(true);
+    try {
+      const savedToken =
+        typeof window !== 'undefined' ? window.localStorage.getItem('netfcouture_token') || '' : '';
+      const res = await fetch('/api/auth/me', {
+        headers: savedToken ? { Authorization: `Bearer ${savedToken}` } : undefined,
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (data?.authenticated && data?.user) {
+        setMember(data.user);
+      } else {
+        setMember(null);
+      }
+    } catch {
+      // ignorer erreur réseau
+    } finally {
+      if (showFeedback) setSyncingStatus(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -145,34 +172,32 @@ export default function NetfcoutureHome() {
           setCatalog(data.videos);
         }
       })
-      .catch(() => {
-        // conserver FALLBACK_CATALOG en cas d'erreur réseau
-      });
+      .catch(() => {});
 
-    const savedToken =
-      typeof window !== 'undefined' ? window.localStorage.getItem('netfcouture_token') || '' : '';
+    refreshMemberSession(false);
 
-    fetch('/api/auth/me', {
-      headers: savedToken ? { Authorization: `Bearer ${savedToken}` } : undefined,
-      credentials: 'include',
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (!active) return;
-        if (data?.authenticated && data?.user) {
-          setMember(data.user);
-        } else {
-          setMember(null);
-        }
-      })
-      .catch(() => {
-        if (active) setMember(null);
-      });
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('checkout') === 'return') {
+        setCheckoutBanner(
+          'Retour depuis Shopify : votre statut d’abonnement a été vérifié.'
+        );
+        window.history.replaceState({}, '', '/');
+      }
+    }
 
     return () => {
       active = false;
     };
   }, []);
+
+  function goToShopifyCheckout(targetEmail?: string) {
+    const cleanEmail = (targetEmail || member?.email || '').trim().toLowerCase();
+    const url = cleanEmail
+      ? `/api/checkout?email=${encodeURIComponent(cleanEmail)}`
+      : '/api/checkout';
+    window.location.href = url;
+  }
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -201,17 +226,22 @@ export default function NetfcoutureHome() {
         if (data?.token && typeof window !== 'undefined') {
           window.localStorage.setItem('netfcouture_token', data.token);
         }
-        setMember(data.user || null);
+        const loggedUser: MemberUser | null = data.user || null;
+        setMember(loggedUser);
         setAuthNotice(
           authMode === 'login'
-            ? 'Connexion réussie. Bienvenue dans votre espace membre.'
-            : 'Compte membre créé avec succès.'
+            ? 'Connexion réussie.'
+            : 'Compte créé ! Redirection vers le paiement Shopify...'
         );
         setPasswordInput('');
+
         setTimeout(() => {
           setAuthModalOpen(false);
           setAuthNotice(null);
-        }, 700);
+          if (authMode === 'register' && loggedUser && !loggedUser.isActiveSubscriber) {
+            goToShopifyCheckout(loggedUser.email);
+          }
+        }, 650);
       }
     } catch {
       setAuthError('Erreur réseau lors de la requête.');
@@ -223,13 +253,12 @@ export default function NetfcoutureHome() {
   async function handleLogout() {
     try {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-    } catch {
-      // ignorer erreur réseau
-    }
+    } catch {}
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem('netfcouture_token');
     }
     setMember(null);
+    setProfileOpen(false);
   }
 
   return (
@@ -255,9 +284,13 @@ export default function NetfcoutureHome() {
 
         <div className="flex items-center gap-3">
           {member ? (
-            <div className="flex items-center gap-2.5 bg-[#16161F] border border-white/15 px-3.5 py-2 rounded-full text-xs">
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              className="flex items-center gap-2 bg-[#16161F] hover:bg-[#1E1E2B] border border-white/15 px-3.5 py-2 rounded-full text-xs transition cursor-pointer"
+            >
               <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
-              <span className="font-semibold max-w-[150px] truncate">
+              <span className="font-semibold max-w-[140px] truncate">
                 {member.name || member.email}
               </span>
               <span
@@ -267,18 +300,12 @@ export default function NetfcoutureHome() {
                     : 'bg-white/10 text-neutral-300'
                 }`}
               >
-                {member.isActiveSubscriber ? 'Abonné' : 'Membre'}
+                {member.isActiveSubscriber ? 'Abonné actif' : 'Profil'}
               </span>
-              <button
-                onClick={handleLogout}
-                title="Déconnexion"
-                className="p-1 rounded-full hover:bg-white/10 text-neutral-300 hover:text-white transition cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            </button>
           ) : (
             <button
+              type="button"
               onClick={() => {
                 setAuthError(null);
                 setAuthNotice(null);
@@ -287,19 +314,34 @@ export default function NetfcoutureHome() {
               }}
               className="px-4 py-2 rounded-full border border-white/25 hover:border-amber-400 text-sm font-semibold text-white transition cursor-pointer"
             >
-              Connexion Membre
+              Connexion / Inscription
             </button>
           )}
 
-          <a
-            href="/api/checkout"
-            className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-5 py-2.5 rounded-full text-sm transition"
+          <button
+            type="button"
+            onClick={() => goToShopifyCheckout()}
+            className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-5 py-2.5 rounded-full text-sm transition cursor-pointer"
           >
             <ShoppingBag className="w-4 h-4" />
             S’abonner via Shopify
-          </a>
+          </button>
         </div>
       </header>
+
+      {/* BANNIÈRE RETOUR PAIEMENT */}
+      {checkoutBanner && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl bg-[#161A22] border border-amber-400/50 text-amber-200 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-xs shadow-xl">
+          <span>{checkoutBanner}</span>
+          <button
+            type="button"
+            onClick={() => setCheckoutBanner(null)}
+            className="p-1 rounded-full hover:bg-white/10 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* HERO BANNIÈRE */}
       <section
@@ -317,6 +359,7 @@ export default function NetfcoutureHome() {
           <p className="text-neutral-300 text-lg">{featured.description}</p>
           <div className="flex flex-wrap gap-4 pt-2">
             <button
+              type="button"
               onClick={() => {
                 setSelectedVideo(featured);
                 setActiveTab('patterns');
@@ -369,6 +412,89 @@ export default function NetfcoutureHome() {
           </div>
         </section>
       </main>
+
+      {/* ONGLET / MODALE PROFIL MEMBRE & RENOUVELLEMENT */}
+      {profileOpen && member && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-[#14141C] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2">
+                <UserCheck className="w-5 h-5 text-amber-400" />
+                <h2 className="text-base font-bold">Mon Profil & Abonnement</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileOpen(false)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-[#0E0E14] border border-white/10 rounded-xl p-4 space-y-2.5 text-sm">
+              <div className="flex justify-between">
+                <span className="text-neutral-400">Membre :</span>
+                <span className="font-semibold">{member.name || 'Compte NETFCOUTURE'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-neutral-400">E-mail :</span>
+                <span className="font-mono text-xs">{member.email}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-neutral-400">Statut :</span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                    member.isActiveSubscriber
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                      : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
+                  }`}
+                >
+                  {member.isActiveSubscriber ? 'Abonnement actif' : 'Non abonné'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-neutral-400">Expiration :</span>
+                <span className="text-xs text-neutral-300">
+                  {member.subscriptionEnd
+                    ? new Date(member.subscriptionEnd).toLocaleDateString('fr-FR')
+                    : '—'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
+                onClick={() => goToShopifyCheckout(member.email)}
+                className="flex-1 flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold py-2.5 px-4 rounded-lg text-sm transition cursor-pointer"
+              >
+                <CreditCard className="w-4 h-4" />
+                {member.isActiveSubscriber ? 'Renouveler via Shopify' : 'Payer l’abonnement Shopify'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => refreshMemberSession(true)}
+                disabled={syncingStatus}
+                className="flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${syncingStatus ? 'animate-spin' : ''}`} />
+                {syncingStatus ? 'Synchro...' : 'Actualiser'}
+              </button>
+            </div>
+
+            <div className="pt-2 border-t border-white/10 flex justify-end">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex items-center gap-1.5 text-xs text-red-300 hover:text-red-200 transition cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Se déconnecter
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODALE CONNEXION / INSCRIPTION MEMBRE */}
       {authModalOpen && (
@@ -474,7 +600,7 @@ export default function NetfcoutureHome() {
                   ? 'Traitement...'
                   : authMode === 'login'
                   ? 'Se connecter'
-                  : 'S’inscrire'}
+                  : 'Créer le compte & payer via Shopify'}
               </button>
             </form>
           </div>
@@ -492,6 +618,7 @@ export default function NetfcoutureHome() {
               </div>
               <div className="flex items-center gap-3">
                 <button
+                  type="button"
                   onClick={() => setLoopMode(!loopMode)}
                   className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition cursor-pointer ${
                     loopMode
@@ -503,6 +630,7 @@ export default function NetfcoutureHome() {
                   Mode Atelier {loopMode ? '(Boucle ON)' : '(Boucle OFF)'}
                 </button>
                 <button
+                  type="button"
                   onClick={() => setSelectedVideo(null)}
                   className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer"
                 >
@@ -525,6 +653,7 @@ export default function NetfcoutureHome() {
             <div className="p-6">
               <div className="flex gap-6 border-b border-white/10 mb-6">
                 <button
+                  type="button"
                   onClick={() => setActiveTab('patterns')}
                   className={`pb-3 text-sm font-semibold border-b-2 transition cursor-pointer ${
                     activeTab === 'patterns'
@@ -535,6 +664,7 @@ export default function NetfcoutureHome() {
                   Patrons & Fiches Techniques ({selectedVideo.patterns?.length || 0})
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveTab('supplies')}
                   className={`pb-3 text-sm font-semibold border-b-2 transition cursor-pointer ${
                     activeTab === 'supplies'
@@ -545,6 +675,7 @@ export default function NetfcoutureHome() {
                   Fournitures & Métrage
                 </button>
                 <button
+                  type="button"
                   onClick={() => setActiveTab('community')}
                   className={`pb-3 text-sm font-semibold border-b-2 transition cursor-pointer ${
                     activeTab === 'community'
@@ -556,7 +687,6 @@ export default function NetfcoutureHome() {
                 </button>
               </div>
 
-              {/* CONTENU ONGLET 1 : PATRONS */}
               {activeTab === 'patterns' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {(selectedVideo.patterns || []).map((p) => (
@@ -584,7 +714,6 @@ export default function NetfcoutureHome() {
                 </div>
               )}
 
-              {/* CONTENU ONGLET 2 : FOURNITURES */}
               {activeTab === 'supplies' && (
                 <div className="space-y-3">
                   {(selectedVideo.supplies || []).map((s, idx) => (
@@ -602,7 +731,6 @@ export default function NetfcoutureHome() {
                 </div>
               )}
 
-              {/* CONTENU ONGLET 3 : COMMUNAUTÉ */}
               {activeTab === 'community' && (
                 <div className="text-center py-8 bg-[#1B1B24] rounded-xl border border-dashed border-white/15">
                   <Users className="w-8 h-8 text-amber-400 mx-auto mb-2" />
