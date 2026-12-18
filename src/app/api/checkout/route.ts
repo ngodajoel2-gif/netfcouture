@@ -4,6 +4,16 @@ import { prisma } from "@/lib/prisma";
 
 const COOKIE_NAME = "netfcouture_session";
 
+// Nouveaux selling_plan_id distincts par produit (avec surcharge possible via variables Railway)
+const SELLING_PLANS = {
+  videos: (process.env.SHOPIFY_SELLING_PLAN_VIDEOS || "11816370426").trim(),
+  patterns: (process.env.SHOPIFY_SELLING_PLAN_PATTERNS || "11816403194").trim(),
+  community: (process.env.SHOPIFY_SELLING_PLAN_COMMUNITY || "11816435962").trim(),
+  adFree: (process.env.SHOPIFY_SELLING_PLAN_ADFREE || "11816468730").trim(),
+  donationPlatform: (process.env.SHOPIFY_SELLING_PLAN_DONATION_PLATFORM || "11816501498").trim(),
+  donationCreator: (process.env.SHOPIFY_SELLING_PLAN_DONATION_CREATOR || "11816534266").trim(),
+};
+
 function verifySessionToken(token: string): { userId?: string; email?: string } | null {
   try {
     if (!token || !token.includes(".")) return null;
@@ -39,30 +49,27 @@ export async function GET(req: NextRequest) {
   const envPromo = (process.env.SHOPIFY_PROMO_CODE || "GODA").trim().toUpperCase();
   const promoCode = rawPromo === "1" || rawPromo === "TRUE" ? envPromo : rawPromo;
 
-  const sellingPlanId = (process.env.SHOPIFY_SELLING_PLAN_ID || "").trim();
-  const planNum = sellingPlanId && /^\d+$/.test(sellingPlanId) ? Number(sellingPlanId) : undefined;
+  const vVideos = (process.env.SHOPIFY_VARIANT_VIDEOS || "68989487087866").trim();
+  const vPatterns = (process.env.SHOPIFY_VARIANT_PATTERNS || "68989522739450").trim();
+  const vCommunity = (process.env.SHOPIFY_VARIANT_COMMUNITY || "68989544628474").trim();
+  const vAdFree = (process.env.SHOPIFY_VARIANT_ADFREE || "68989571989754").trim();
+  const vDonPlatform = (process.env.SHOPIFY_VARIANT_DONATION_PLATFORM || "68989588308218").trim();
+  const vDonCreator = (process.env.SHOPIFY_VARIANT_DONATION_CREATOR || "68989625008378").trim();
 
-  const vVideos = (process.env.SHOPIFY_VARIANT_VIDEOS || "").trim();
-  const vPatterns = (process.env.SHOPIFY_VARIANT_PATTERNS || "").trim();
-  const vCommunity = (process.env.SHOPIFY_VARIANT_COMMUNITY || "").trim();
-  const vAdFree = (process.env.SHOPIFY_VARIANT_ADFREE || "").trim();
-  const vDonPlatform = (process.env.SHOPIFY_VARIANT_DONATION_PLATFORM || "").trim();
-  const vDonCreator = (process.env.SHOPIFY_VARIANT_DONATION_CREATOR || "").trim();
-
-  const items: Array<{ id: number | string; quantity: number; selling_plan?: number }> = [];
-  const pushItem = (variantId: string, quantity: number) => {
-    if (!variantId || quantity <= 0) return;
-    const id = /^\d+$/.test(variantId) ? Number(variantId) : variantId;
-    items.push(planNum ? { id, quantity, selling_plan: planNum } : { id, quantity });
+  const items: Array<{ id: string; quantity: number; selling_plan: string }> = [];
+  const pushItem = (variantId: string, quantity: number, sellingPlanId: string) => {
+    if (!variantId || quantity <= 0 || !sellingPlanId) return;
+    items.push({ id: variantId, quantity, selling_plan: sellingPlanId });
   };
 
-  if (wantVideos && vVideos) pushItem(vVideos, 1);
-  if (wantPatterns && vPatterns) pushItem(vPatterns, 1);
-  if (wantCommunity && vCommunity) pushItem(vCommunity, 1);
-  if (wantAdFree && vAdFree) pushItem(vAdFree, 1);
-  if (platformDonationQty > 0 && vDonPlatform) pushItem(vDonPlatform, platformDonationQty);
-  if (creatorDonationQty > 0 && vDonCreator) pushItem(vDonCreator, creatorDonationQty);
-  if (items.length === 0 && vVideos) pushItem(vVideos, 1);
+  if (wantVideos) pushItem(vVideos, 1, SELLING_PLANS.videos);
+  if (wantPatterns) pushItem(vPatterns, 1, SELLING_PLANS.patterns);
+  if (wantCommunity) pushItem(vCommunity, 1, SELLING_PLANS.community);
+  if (wantAdFree) pushItem(vAdFree, 1, SELLING_PLANS.adFree);
+  if (platformDonationQty > 0) pushItem(vDonPlatform, platformDonationQty, SELLING_PLANS.donationPlatform);
+  if (creatorDonationQty > 0) pushItem(vDonCreator, creatorDonationQty, SELLING_PLANS.donationCreator);
+
+  if (items.length === 0) pushItem(vVideos, 1, SELLING_PLANS.videos);
 
   const rawDomain = (process.env.SHOPIFY_DOMAIN || "jngoda.com")
     .trim()
@@ -96,13 +103,27 @@ export async function GET(req: NextRequest) {
     .trim()
     .replace(/\/+$/, "");
 
-  const payload = {
-    items,
-    promo: promoCode || "",
-    email: email || "",
-    returnTo: `${appUrl}/?checkout=return`,
-  };
-  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const returnUrl = `${appUrl}/?checkout=return`;
+  const checkoutUrl = new URL(`https://${rawDomain}/checkout`);
+  if (email) checkoutUrl.searchParams.set("checkout[email]", email);
+  checkoutUrl.searchParams.set("return_to", returnUrl);
 
-  return NextResponse.redirect(`https://${rawDomain}/?nf_cart=${encoded}`, { status: 307 });
+  const finalPath = promoCode
+    ? `/discount/${encodeURIComponent(promoCode)}?redirect=${encodeURIComponent(
+        checkoutUrl.pathname + checkoutUrl.search
+      )}`
+    : checkoutUrl.pathname + checkoutUrl.search;
+
+  const addUrl = new URL(`https://${rawDomain}/cart/add`);
+  items.forEach((item, index) => {
+    addUrl.searchParams.set(`items[${index}][id]`, item.id);
+    addUrl.searchParams.set(`items[${index}][quantity]`, String(item.quantity));
+    addUrl.searchParams.set(`items[${index}][selling_plan]`, item.selling_plan);
+  });
+  addUrl.searchParams.set("return_to", finalPath);
+
+  const clearUrl = new URL(`https://${rawDomain}/cart/clear`);
+  clearUrl.searchParams.set("return_to", addUrl.pathname + addUrl.search);
+
+  return NextResponse.redirect(clearUrl.toString(), { status: 307 });
 }
