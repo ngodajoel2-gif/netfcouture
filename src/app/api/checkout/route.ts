@@ -48,17 +48,23 @@ export async function GET(req: NextRequest) {
   const vDonPlatform = (process.env.SHOPIFY_VARIANT_DONATION_PLATFORM || "").trim();
   const vDonCreator = (process.env.SHOPIFY_VARIANT_DONATION_CREATOR || "").trim();
 
-  const items: Array<{ id: string; quantity: number; isSubscription: boolean }> = [];
-  if (wantVideos && vVideos) items.push({ id: vVideos, quantity: 1, isSubscription: true });
-  if (wantPatterns && vPatterns) items.push({ id: vPatterns, quantity: 1, isSubscription: true });
-  if (wantCommunity && vCommunity) items.push({ id: vCommunity, quantity: 1, isSubscription: true });
-  if (wantAdFree && vAdFree) items.push({ id: vAdFree, quantity: 1, isSubscription: true });
-  if (platformDonationQty > 0 && vDonPlatform) items.push({ id: vDonPlatform, quantity: platformDonationQty, isSubscription: true });
-  if (creatorDonationQty > 0 && vDonCreator) items.push({ id: vDonCreator, quantity: creatorDonationQty, isSubscription: true });
+  const items: Array<{ id: string; quantity: number; selling_plan?: number }> = [];
+  const planNum = sellingPlanId && /^\d+$/.test(sellingPlanId) ? Number(sellingPlanId) : undefined;
 
-  if (items.length === 0 && vVideos) {
-    items.push({ id: vVideos, quantity: 1, isSubscription: true });
-  }
+  const pushItem = (variantId: string, quantity: number) => {
+    if (!variantId || quantity <= 0) return;
+    const numId = /^\d+$/.test(variantId) ? Number(variantId) : variantId;
+    items.push(planNum ? { id: numId as number, quantity, selling_plan: planNum } : { id: numId as number, quantity });
+  };
+
+  if (wantVideos && vVideos) pushItem(vVideos, 1);
+  if (wantPatterns && vPatterns) pushItem(vPatterns, 1);
+  if (wantCommunity && vCommunity) pushItem(vCommunity, 1);
+  if (wantAdFree && vAdFree) pushItem(vAdFree, 1);
+  if (platformDonationQty > 0 && vDonPlatform) pushItem(vDonPlatform, platformDonationQty);
+  if (creatorDonationQty > 0 && vDonCreator) pushItem(vDonCreator, creatorDonationQty);
+
+  if (items.length === 0 && vVideos) pushItem(vVideos, 1);
 
   const rawDomain = (process.env.SHOPIFY_DOMAIN || "jngoda.com")
     .trim()
@@ -93,29 +99,64 @@ export async function GET(req: NextRequest) {
     .replace(/\/+$/, "");
 
   const returnUrl = `${appUrl}/?checkout=return`;
-
   const checkoutUrl = new URL(`https://${rawDomain}/checkout`);
   if (email) checkoutUrl.searchParams.set("checkout[email]", email);
   checkoutUrl.searchParams.set("return_to", returnUrl);
 
-  const returnToAfterAdd = promoCode
+  const finalCheckoutPath = promoCode
     ? `/discount/${encodeURIComponent(promoCode)}?redirect=${encodeURIComponent(
         checkoutUrl.pathname + checkoutUrl.search
       )}`
     : checkoutUrl.pathname + checkoutUrl.search;
 
-  const addUrl = new URL(`https://${rawDomain}/cart/add`);
+  const fallbackAddUrl = new URL(`https://${rawDomain}/cart/add`);
   items.forEach((item, index) => {
-    addUrl.searchParams.set(`items[${index}][id]`, item.id);
-    addUrl.searchParams.set(`items[${index}][quantity]`, String(item.quantity));
-    if (item.isSubscription && sellingPlanId) {
-      addUrl.searchParams.set(`items[${index}][selling_plan]`, sellingPlanId);
+    fallbackAddUrl.searchParams.set(`items[${index}][id]`, String(item.id));
+    fallbackAddUrl.searchParams.set(`items[${index}][quantity]`, String(item.quantity));
+    if (item.selling_plan) {
+      fallbackAddUrl.searchParams.set(`items[${index}][selling_plan]`, String(item.selling_plan));
     }
   });
-  addUrl.searchParams.set("return_to", returnToAfterAdd);
+  fallbackAddUrl.searchParams.set("return_to", finalCheckoutPath);
 
-  const clearUrl = new URL(`https://${rawDomain}/cart/clear`);
-  clearUrl.searchParams.set("return_to", addUrl.pathname + addUrl.search);
+  const payloadJson = JSON.stringify({ items });
+  const shopOrigin = `https://${rawDomain}`;
+  const finalUrl = `${shopOrigin}${finalCheckoutPath}`;
 
-  return NextResponse.redirect(clearUrl.toString(), { status: 307 });
+  const html = `<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Préparation du panier Shopify...</title></head>
+<body style="background:#0e0e14;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
+  <div style="text-align:center;max-width:420px;padding:24px;">
+    <p style="font-size:16px;font-weight:600;">Préparation de votre formule sur Shopify…</p>
+    <p style="font-size:13px;color:#aaa;">Ajout des options mensuelles et application du code promo.</p>
+  </div>
+  <script>
+    (async function () {
+      const origin = ${JSON.stringify(shopOrigin)};
+      const finalUrl = ${JSON.stringify(finalUrl)};
+      const fallbackUrl = ${JSON.stringify(fallbackAddUrl.toString())};
+      const payload = ${payloadJson};
+      try {
+        await fetch(origin + "/cart/clear.js", { method: "POST", credentials: "include" });
+        const res = await fetch(origin + "/cart/add.js", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("cart/add.js failed");
+        window.location.replace(finalUrl);
+      } catch (e) {
+        window.location.replace(fallbackUrl);
+      }
+    })();
+  </script>
+</body>
+</html>`;
+
+  return new NextResponse(html, {
+    status: 200,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
 }
