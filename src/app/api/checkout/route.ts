@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
   const vDonPlatform = (process.env.SHOPIFY_VARIANT_DONATION_PLATFORM || "").trim();
   const vDonCreator = (process.env.SHOPIFY_VARIANT_DONATION_CREATOR || "").trim();
 
-  const items: Array<{ id: string; quantity: number; selling_plan?: number }> = [];
+  const items: Array<{ id: string | number; quantity: number; selling_plan?: number }> = [];
   const planNum = sellingPlanId && /^\d+$/.test(sellingPlanId) ? Number(sellingPlanId) : undefined;
 
   const pushItem = (variantId: string, quantity: number) => {
@@ -160,3 +160,4 @@ export async function GET(req: NextRequest) {
     headers: { "Content-Type": "text/html; charset=utf-8" },
   });
 }
+
