@@ -135,6 +135,8 @@ export default function NetfcoutureHome() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [usePromoGoda, setUsePromoGoda] = useState(false);
+  const [copiedPromo, setCopiedPromo] = useState(false);
 
   const featured = catalog.find((v) => v.isFeatured) || catalog[0] || FALLBACK_CATALOG[0];
   const isSubscribed = Boolean(member?.isActiveSubscriber);
