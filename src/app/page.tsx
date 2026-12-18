@@ -145,8 +145,6 @@ export default function NetfcoutureHome() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [usePromoGoda, setUsePromoGoda] = useState(false);
-  const [copiedPromo, setCopiedPromo] = useState(false);
 
   const featured = catalog.find((v) => v.isFeatured) || catalog[0] || FALLBACK_CATALOG[0];
   const isSubscribed = Boolean(member?.isActiveSubscriber);
@@ -206,6 +204,11 @@ export default function NetfcoutureHome() {
     };
   }, []);
 
+  function openPlanConfigurator(targetEmail?: string) {
+    const cleanEmail = (targetEmail || member?.email || planEmail || '').trim().toLowerCase();
+    setPlanEmail(cleanEmail);
+    setPlanModalOpen(true);
+  }
   function goToShopifyCheckout(targetEmail?: string) {
     const cleanEmail = (targetEmail || member?.email || '').trim().toLowerCase();
     const url = cleanEmail
