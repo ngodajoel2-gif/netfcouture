@@ -32,8 +32,8 @@ export async function GET(req: NextRequest) {
   const wantPatterns = sp.get("patterns") === "1";
   const wantCommunity = sp.get("community") === "1";
   const wantAdFree = sp.get("adFree") === "1";
-  const wantPlatformDonation = sp.get("donationPlatform") === "1";
-  const creatorDonationQty = Math.max(0, Math.min(20, Number(sp.get("donationCreator") || "0") || 0));
+  const platformDonationQty = Math.max(0, Math.min(500, Math.floor(Number(sp.get("donationPlatform") || "0") || 0)));
+  const creatorDonationQty = Math.max(0, Math.min(500, Math.floor(Number(sp.get("donationCreator") || "0") || 0)));
 
   const rawPromo = (sp.get("promo") || "").trim().toUpperCase();
   const envPromo = (process.env.SHOPIFY_PROMO_CODE || "GODA").trim().toUpperCase();
@@ -48,13 +48,12 @@ export async function GET(req: NextRequest) {
   const vDonPlatform = (process.env.SHOPIFY_VARIANT_DONATION_PLATFORM || "").trim();
   const vDonCreator = (process.env.SHOPIFY_VARIANT_DONATION_CREATOR || "").trim();
 
-  // Toutes les options sont en abonnement mensuel (y compris les dons)
   const items: Array<{ id: string; quantity: number; isSubscription: boolean }> = [];
   if (wantVideos && vVideos) items.push({ id: vVideos, quantity: 1, isSubscription: true });
   if (wantPatterns && vPatterns) items.push({ id: vPatterns, quantity: 1, isSubscription: true });
   if (wantCommunity && vCommunity) items.push({ id: vCommunity, quantity: 1, isSubscription: true });
   if (wantAdFree && vAdFree) items.push({ id: vAdFree, quantity: 1, isSubscription: true });
-  if (wantPlatformDonation && vDonPlatform) items.push({ id: vDonPlatform, quantity: 1, isSubscription: true });
+  if (platformDonationQty > 0 && vDonPlatform) items.push({ id: vDonPlatform, quantity: platformDonationQty, isSubscription: true });
   if (creatorDonationQty > 0 && vDonCreator) items.push({ id: vDonCreator, quantity: creatorDonationQty, isSubscription: true });
 
   if (items.length === 0 && vVideos) {
@@ -115,7 +114,6 @@ export async function GET(req: NextRequest) {
   });
   addUrl.searchParams.set("return_to", returnToAfterAdd);
 
-  // Vider le panier avant d'ajouter pour éviter les doublons de quantité
   const clearUrl = new URL(`https://${rawDomain}/cart/clear`);
   clearUrl.searchParams.set("return_to", addUrl.pathname + addUrl.search);
 

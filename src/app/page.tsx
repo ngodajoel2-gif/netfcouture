@@ -132,7 +132,7 @@ export default function NetfcoutureHome() {
   const [optPatterns, setOptPatterns] = useState(false);
   const [optCommunity, setOptCommunity] = useState(false);
   const [optAdFree, setOptAdFree] = useState(false);
-  const [optDonationPlatform, setOptDonationPlatform] = useState(false);
+  const [donationPlatformQty, setDonationPlatformQty] = useState(0);
   const [donationCreatorQty, setDonationCreatorQty] = useState(0);
   const [usePromoGoda, setUsePromoGoda] = useState(true);
   const [copiedPromo, setCopiedPromo] = useState(false);
@@ -837,7 +837,7 @@ export default function NetfcoutureHome() {
                   <input type="checkbox" checked={optVideos} onChange={(e) => setOptVideos(e.target.checked)} />
                   <span>NETFCOUTURE - Vidéos &amp; Formations</span>
                 </span>
-                <span className="text-amber-300 font-semibold">5 $/mois</span>
+                <span className="text-amber-300 font-semibold">4 €/mois</span>
               </label>
 
               <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
@@ -845,7 +845,7 @@ export default function NetfcoutureHome() {
                   <input type="checkbox" checked={optPatterns} onChange={(e) => setOptPatterns(e.target.checked)} />
                   <span>Patrons &amp; Ressources PDF</span>
                 </span>
-                <span className="text-white/60 text-xs">Option</span>
+                <span className="text-amber-300 font-semibold">+3 €/mois</span>
               </label>
 
               <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
@@ -853,7 +853,7 @@ export default function NetfcoutureHome() {
                   <input type="checkbox" checked={optCommunity} onChange={(e) => setOptCommunity(e.target.checked)} />
                   <span>Espace Communauté</span>
                 </span>
-                <span className="text-white/60 text-xs">Option</span>
+                <span className="text-amber-300 font-semibold">+2 €/mois</span>
               </label>
 
               <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
@@ -861,25 +861,32 @@ export default function NetfcoutureHome() {
                   <input type="checkbox" checked={optAdFree} onChange={(e) => setOptAdFree(e.target.checked)} />
                   <span>Sans Publicité</span>
                 </span>
-                <span className="text-white/60 text-xs">Option</span>
+                <span className="text-amber-300 font-semibold">+3 €/mois</span>
               </label>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
-                <span className="flex items-center gap-2.5">
-                  <input type="checkbox" checked={optDonationPlatform} onChange={(e) => setOptDonationPlatform(e.target.checked)} />
-                  <span>Don Plateforme (achat unique)</span>
-                </span>
-                <span className="text-white/60 text-xs">Option</span>
-              </label>
-
-              <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-sm">Don créateur·trice (achat unique)</span>
+                            <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+                <div>
+                  <div className="text-sm">Don Plateforme</div>
+                  <div className="text-xs text-white/60">Montant libre (1 €/mois × quantité)</div>
+                </div>
                 <input
                   type="number"
                   min={0}
-                  max={20}
+                  max={500}
+                  value={donationPlatformQty}
+                  onChange={(e) => setDonationPlatformQty(Math.max(0, Math.min(500, Math.floor(Number(e.target.value) || 0))))}
+                  className="w-24 bg-black/50 border border-white/20 rounded-lg px-2.5 py-1 text-right text-sm"
+                />
+              </div>
+
+              <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+                <span className="text-sm">Don créateur·trice (1 €/mois × quantité)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={500}
                   value={donationCreatorQty}
-                  onChange={(e) => setDonationCreatorQty(Math.max(0, Math.min(20, Number(e.target.value) || 0)))}
+                  onChange={(e) => setDonationCreatorQty(Math.max(0, Math.min(500, Math.floor(Number(e.target.value) || 0))))}
                   className="w-20 bg-black/50 border border-white/20 rounded-lg px-2.5 py-1 text-right text-sm"
                 />
               </div>
@@ -916,6 +923,20 @@ export default function NetfcoutureHome() {
               />
             </div>
 
+            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm">
+              <span className="text-white/75 font-medium">Total estimé / mois</span>
+              <span className="text-amber-300 font-bold text-base">
+                {(
+                  (optVideos ? 4 : 0) +
+                  (optPatterns ? 3 : 0) +
+                  (optCommunity ? 2 : 0) +
+                  (optAdFree ? 3 : 0) +
+                  donationPlatformQty * 1 +
+                  donationCreatorQty * 1
+                ).toFixed(2)}{' '}
+                €/mois
+              </span>
+            </div>
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
@@ -937,4 +958,5 @@ export default function NetfcoutureHome() {
       )}</div>
   );
 }
+
 
