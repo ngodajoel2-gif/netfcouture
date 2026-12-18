@@ -48,13 +48,14 @@ export async function GET(req: NextRequest) {
   const vDonPlatform = (process.env.SHOPIFY_VARIANT_DONATION_PLATFORM || "").trim();
   const vDonCreator = (process.env.SHOPIFY_VARIANT_DONATION_CREATOR || "").trim();
 
+  // Toutes les options sont en abonnement mensuel (y compris les dons)
   const items: Array<{ id: string; quantity: number; isSubscription: boolean }> = [];
   if (wantVideos && vVideos) items.push({ id: vVideos, quantity: 1, isSubscription: true });
   if (wantPatterns && vPatterns) items.push({ id: vPatterns, quantity: 1, isSubscription: true });
   if (wantCommunity && vCommunity) items.push({ id: vCommunity, quantity: 1, isSubscription: true });
   if (wantAdFree && vAdFree) items.push({ id: vAdFree, quantity: 1, isSubscription: true });
-  if (wantPlatformDonation && vDonPlatform) items.push({ id: vDonPlatform, quantity: 1, isSubscription: false });
-  if (creatorDonationQty > 0 && vDonCreator) items.push({ id: vDonCreator, quantity: creatorDonationQty, isSubscription: false });
+  if (wantPlatformDonation && vDonPlatform) items.push({ id: vDonPlatform, quantity: 1, isSubscription: true });
+  if (creatorDonationQty > 0 && vDonCreator) items.push({ id: vDonCreator, quantity: creatorDonationQty, isSubscription: true });
 
   if (items.length === 0 && vVideos) {
     items.push({ id: vVideos, quantity: 1, isSubscription: true });
@@ -114,5 +115,9 @@ export async function GET(req: NextRequest) {
   });
   addUrl.searchParams.set("return_to", returnToAfterAdd);
 
-  return NextResponse.redirect(addUrl.toString(), { status: 307 });
+  // Vider le panier avant d'ajouter pour éviter les doublons de quantité
+  const clearUrl = new URL(`https://${rawDomain}/cart/clear`);
+  clearUrl.searchParams.set("return_to", addUrl.pathname + addUrl.search);
+
+  return NextResponse.redirect(clearUrl.toString(), { status: 307 });
 }
