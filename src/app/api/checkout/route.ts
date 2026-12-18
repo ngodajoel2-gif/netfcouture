@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
   const pushItem = (variantId: string, quantity: number) => {
     if (!variantId || quantity <= 0) return;
     const numId = /^\d+$/.test(variantId) ? Number(variantId) : variantId;
-    items.push(planNum ? { id: numId as number, quantity, selling_plan: planNum } : { id: numId as number, quantity });
+    items.push(planNum ? { id: numId, quantity, selling_plan: planNum } : { id: numId, quantity });
   };
 
   if (wantVideos && vVideos) pushItem(vVideos, 1);
@@ -126,30 +126,68 @@ export async function GET(req: NextRequest) {
   const html = `<!doctype html>
 <html lang="fr">
 <head><meta charset="utf-8"><title>Préparation du panier Shopify...</title></head>
-<body style="background:#0e0e14;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
-  <div style="text-align:center;max-width:420px;padding:24px;">
-    <p style="font-size:16px;font-weight:600;">Préparation de votre formule sur Shopify…</p>
-    <p style="font-size:13px;color:#aaa;">Ajout des options mensuelles et application du code promo.</p>
+<body style="background:#0e0e14;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
+  <div style="text-align:center;max-width:520px;padding:24px;">
+    <p id="status" style="font-size:16px;font-weight:600;">Préparation de votre formule sur Shopify…</p>
+    <p id="detail" style="font-size:13px;color:#aaa;white-space:pre-wrap;text-align:left;"></p>
+    <a id="fallbackLink" href="${fallbackAddUrl.toString().replace(/"/g, "&quot;")}" style="display:none;margin-top:16px;padding:10px 18px;border-radius:999px;background:#fbbf24;color:#000;font-weight:700;text-decoration:none;">Continuer vers Shopify</a>
   </div>
   <script>
     (async function () {
       const origin = ${JSON.stringify(shopOrigin)};
       const finalUrl = ${JSON.stringify(finalUrl)};
       const fallbackUrl = ${JSON.stringify(fallbackAddUrl.toString())};
-      const payload = ${payloadJson};
+      const items = ${JSON.stringify(items)};
+      const statusEl = document.getElementById("status");
+      const detailEl = document.getElementById("detail");
+      const linkEl = document.getElementById("fallbackLink");
+      const errors = [];
+
       try {
         await fetch(origin + "/cart/clear.js", { method: "POST", credentials: "include" });
-        const res = await fetch(origin + "/cart/add.js", {
+        const batchRes = await fetch(origin + "/cart/add.js", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ items }),
         });
-        if (!res.ok) throw new Error("cart/add.js failed");
-        window.location.replace(finalUrl);
+
+        if (batchRes.ok) {
+          window.location.replace(finalUrl);
+          return;
+        }
+
+        const batchErr = await batchRes.text().catch(() => "");
+        errors.push("Lot (" + batchRes.status + "): " + batchErr);
+
+        // Fallback article par article pour identifier la variante qui bloque
+        let addedAny = false;
+        for (const item of items) {
+          const r = await fetch(origin + "/cart/add.js", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ items: [item] }),
+          });
+          if (r.ok) {
+            addedAny = true;
+          } else {
+            const t = await r.text().catch(() => "");
+            errors.push("Variante " + item.id + " (" + r.status + "): " + t);
+          }
+        }
+
+        if (addedAny && errors.length === 1) {
+          window.location.replace(finalUrl);
+          return;
+        }
       } catch (e) {
-        window.location.replace(fallbackUrl);
+        errors.push("Réseau/CORS: " + (e && e.message ? e.message : String(e)));
       }
+
+      statusEl.textContent = "Shopify a rejeté une ou plusieurs options";
+      detailEl.textContent = errors.join("\\n");
+      linkEl.style.display = "inline-block";
     })();
   </script>
 </body>
@@ -160,4 +198,3 @@ export async function GET(req: NextRequest) {
     headers: { "Content-Type": "text/html; charset=utf-8" },
   });
 }
-
