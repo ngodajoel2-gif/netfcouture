@@ -39,6 +39,8 @@ export async function GET(req: NextRequest) {
   const envPromo = (process.env.SHOPIFY_PROMO_CODE || "GODA").trim().toUpperCase();
   const promoCode = rawPromo === "1" || rawPromo === "TRUE" ? envPromo : rawPromo;
 
+  const sellingPlanId = (process.env.SHOPIFY_SELLING_PLAN_ID || "").trim();
+
   const vVideos = (process.env.SHOPIFY_VARIANT_VIDEOS || "").trim();
   const vPatterns = (process.env.SHOPIFY_VARIANT_PATTERNS || "").trim();
   const vCommunity = (process.env.SHOPIFY_VARIANT_COMMUNITY || "").trim();
@@ -46,24 +48,22 @@ export async function GET(req: NextRequest) {
   const vDonPlatform = (process.env.SHOPIFY_VARIANT_DONATION_PLATFORM || "").trim();
   const vDonCreator = (process.env.SHOPIFY_VARIANT_DONATION_CREATOR || "").trim();
 
-  const items: string[] = [];
-  if (wantVideos && vVideos) items.push(`${vVideos}:1`);
-  if (wantPatterns && vPatterns) items.push(`${vPatterns}:1`);
-  if (wantCommunity && vCommunity) items.push(`${vCommunity}:1`);
-  if (wantAdFree && vAdFree) items.push(`${vAdFree}:1`);
-  if (wantPlatformDonation && vDonPlatform) items.push(`${vDonPlatform}:1`);
-  if (creatorDonationQty > 0 && vDonCreator) items.push(`${vDonCreator}:${creatorDonationQty}`);
+  const items: Array<{ id: string; quantity: number; isSubscription: boolean }> = [];
+  if (wantVideos && vVideos) items.push({ id: vVideos, quantity: 1, isSubscription: true });
+  if (wantPatterns && vPatterns) items.push({ id: vPatterns, quantity: 1, isSubscription: true });
+  if (wantCommunity && vCommunity) items.push({ id: vCommunity, quantity: 1, isSubscription: true });
+  if (wantAdFree && vAdFree) items.push({ id: vAdFree, quantity: 1, isSubscription: true });
+  if (wantPlatformDonation && vDonPlatform) items.push({ id: vDonPlatform, quantity: 1, isSubscription: false });
+  if (creatorDonationQty > 0 && vDonCreator) items.push({ id: vDonCreator, quantity: creatorDonationQty, isSubscription: false });
 
   if (items.length === 0 && vVideos) {
-    items.push(`${vVideos}:1`);
+    items.push({ id: vVideos, quantity: 1, isSubscription: true });
   }
 
   const rawDomain = (process.env.SHOPIFY_DOMAIN || "jngoda.com")
     .trim()
     .replace(/^https?:\/\//, "")
     .replace(/\/+$/, "");
-
-  const cartPath = items.length > 0 ? `/cart/${items.join(",")}` : "/cart";
 
   let email = (sp.get("email") || "").trim().toLowerCase();
   if (!email) {
@@ -93,15 +93,26 @@ export async function GET(req: NextRequest) {
     .replace(/\/+$/, "");
 
   const returnUrl = `${appUrl}/?checkout=return`;
-  const cartUrl = new URL(`https://${rawDomain}${cartPath}`);
-  if (email) cartUrl.searchParams.set("checkout[email]", email);
-  cartUrl.searchParams.set("return_to", returnUrl);
 
-  const finalUrl = promoCode
-    ? `https://${rawDomain}/discount/${encodeURIComponent(promoCode)}?redirect=${encodeURIComponent(
-        cartUrl.pathname + cartUrl.search
+  const checkoutUrl = new URL(`https://${rawDomain}/checkout`);
+  if (email) checkoutUrl.searchParams.set("checkout[email]", email);
+  checkoutUrl.searchParams.set("return_to", returnUrl);
+
+  const returnToAfterAdd = promoCode
+    ? `/discount/${encodeURIComponent(promoCode)}?redirect=${encodeURIComponent(
+        checkoutUrl.pathname + checkoutUrl.search
       )}`
-    : cartUrl.toString();
+    : checkoutUrl.pathname + checkoutUrl.search;
 
-  return NextResponse.redirect(finalUrl, { status: 307 });
+  const addUrl = new URL(`https://${rawDomain}/cart/add`);
+  items.forEach((item, index) => {
+    addUrl.searchParams.set(`items[${index}][id]`, item.id);
+    addUrl.searchParams.set(`items[${index}][quantity]`, String(item.quantity));
+    if (item.isSubscription && sellingPlanId) {
+      addUrl.searchParams.set(`items[${index}][selling_plan]`, sellingPlanId);
+    }
+  });
+  addUrl.searchParams.set("return_to", returnToAfterAdd);
+
+  return NextResponse.redirect(addUrl.toString(), { status: 307 });
 }
