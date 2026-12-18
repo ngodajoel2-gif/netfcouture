@@ -563,7 +563,25 @@ export default function NetfcoutureHome() {
                 />
               </div>
 
-              <div>
+                            <div className="bg-[#0E0E14] border border-amber-400/30 p-3 rounded-xl space-y-2">
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="flex items-center gap-2.5">
+                    <input type="checkbox" checked={usePromoGoda} onChange={(e) => setUsePromoGoda(e.target.checked)} className="accent-amber-400 w-4 h-4" />
+                    <span>Code promo <strong>GODA</strong> (2 mois offerts)</span>
+                  </span>
+                  <span className="text-xs font-bold text-emerald-300">-100% x2</span>
+                </label>
+                {usePromoGoda && (
+                  <div className="flex items-center justify-between gap-2 pt-1 text-xs text-neutral-300">
+                    <span>Applique automatiquement au checkout ou copiez <strong>GODA</strong> :</span>
+                    <button type="button" onClick={() => { navigator.clipboard?.writeText("GODA").catch(() => {}); setCopiedPromo(true); setTimeout(() => setCopiedPromo(false), 1800); }} className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-amber-300 font-semibold cursor-pointer">
+                      {copiedPromo ? "Copie !" : "Copier GODA"}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+<div>
                 <label className="block text-xs text-neutral-300 mb-1">Mot de passe</label>
                 <input
                   type="password"
