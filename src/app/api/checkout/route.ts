@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 
@@ -27,21 +27,50 @@ function verifySessionToken(token: string): { userId?: string; email?: string } 
 }
 
 export async function GET(req: NextRequest) {
-  const rawCheckoutUrl =
-    process.env.SHOPIFY_CHECKOUT_URL ||
-    process.env.NEXT_PUBLIC_SHOPIFY_CHECKOUT_URL ||
-    "https://ta-boutique.myshopify.com";
+  const sp = req.nextUrl.searchParams;
+  const wantVideos = sp.get("videos") !== "0";
+  const wantPatterns = sp.get("patterns") === "1";
+  const wantCommunity = sp.get("community") === "1";
+  const wantAdFree = sp.get("adFree") === "1";
+  const wantPlatformDonation = sp.get("donationPlatform") === "1";
+  const creatorDonationQty = Math.max(0, Math.min(20, Number(sp.get("donationCreator") || "0") || 0));
 
-  const returnUrl = `${req.nextUrl.origin}/?checkout=return`;
-  const queryEmail = (req.nextUrl.searchParams.get("email") || "").trim().toLowerCase();
+  const rawPromo = (sp.get("promo") || "").trim().toUpperCase();
+  const envPromo = (process.env.SHOPIFY_PROMO_CODE || "GODA").trim().toUpperCase();
+  const promoCode = rawPromo === "1" || rawPromo === "TRUE" ? envPromo : rawPromo;
 
-  let email = queryEmail;
+  const vVideos = (process.env.SHOPIFY_VARIANT_VIDEOS || "").trim();
+  const vPatterns = (process.env.SHOPIFY_VARIANT_PATTERNS || "").trim();
+  const vCommunity = (process.env.SHOPIFY_VARIANT_COMMUNITY || "").trim();
+  const vAdFree = (process.env.SHOPIFY_VARIANT_ADFREE || "").trim();
+  const vDonPlatform = (process.env.SHOPIFY_VARIANT_DONATION_PLATFORM || "").trim();
+  const vDonCreator = (process.env.SHOPIFY_VARIANT_DONATION_CREATOR || "").trim();
+
+  const items: string[] = [];
+  if (wantVideos && vVideos) items.push(`${vVideos}:1`);
+  if (wantPatterns && vPatterns) items.push(`${vPatterns}:1`);
+  if (wantCommunity && vCommunity) items.push(`${vCommunity}:1`);
+  if (wantAdFree && vAdFree) items.push(`${vAdFree}:1`);
+  if (wantPlatformDonation && vDonPlatform) items.push(`${vDonPlatform}:1`);
+  if (creatorDonationQty > 0 && vDonCreator) items.push(`${vDonCreator}:${creatorDonationQty}`);
+
+  if (items.length === 0 && vVideos) {
+    items.push(`${vVideos}:1`);
+  }
+
+  const rawDomain = (process.env.SHOPIFY_DOMAIN || "jngoda.com")
+    .trim()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/+$/, "");
+
+  const cartPath = items.length > 0 ? `/cart/${items.join(",")}` : "/cart";
+
+  let email = (sp.get("email") || "").trim().toLowerCase();
   if (!email) {
     const authHeader = req.headers.get("authorization") || "";
     const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
     const cookieToken = req.cookies.get(COOKIE_NAME)?.value || "";
     const session = verifySessionToken(bearerToken || cookieToken);
-
     if (session?.email) {
       email = String(session.email).trim().toLowerCase();
     } else if (session?.userId) {
@@ -51,24 +80,28 @@ export async function GET(req: NextRequest) {
           select: { email: true },
         });
         if (user?.email) email = user.email.trim().toLowerCase();
-      } catch {
-        // ignorer
-      }
+      } catch {}
     }
   }
 
-  try {
-    const target = new URL(rawCheckoutUrl);
-    if (email) {
-      target.searchParams.set("checkout[email]", email);
-    }
-    target.searchParams.set("return_to", returnUrl);
-    return NextResponse.redirect(target.toString(), { status: 307 });
-  } catch {
-    const sep = rawCheckoutUrl.includes("?") ? "&" : "?";
-    const params = new URLSearchParams();
-    if (email) params.set("checkout[email]", email);
-    params.set("return_to", returnUrl);
-    return NextResponse.redirect(`${rawCheckoutUrl}${sep}${params.toString()}`, { status: 307 });
-  }
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    req.nextUrl.origin ||
+    "https://netfcouture-production.up.railway.app"
+  )
+    .trim()
+    .replace(/\/+$/, "");
+
+  const returnUrl = `${appUrl}/?checkout=return`;
+  const cartUrl = new URL(`https://${rawDomain}${cartPath}`);
+  if (email) cartUrl.searchParams.set("checkout[email]", email);
+  cartUrl.searchParams.set("return_to", returnUrl);
+
+  const finalUrl = promoCode
+    ? `https://${rawDomain}/discount/${encodeURIComponent(promoCode)}?redirect=${encodeURIComponent(
+        cartUrl.pathname + cartUrl.search
+      )}`
+    : cartUrl.toString();
+
+  return NextResponse.redirect(finalUrl, { status: 307 });
 }
