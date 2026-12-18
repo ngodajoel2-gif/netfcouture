@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 
 const COOKIE_NAME = "netfcouture_session";
 
-// Nouveaux selling_plan_id distincts par produit (avec surcharge possible via variables Railway)
 const SELLING_PLANS = {
   videos: (process.env.SHOPIFY_SELLING_PLAN_VIDEOS || "11816370426").trim(),
   patterns: (process.env.SHOPIFY_SELLING_PLAN_PATTERNS || "11816403194").trim(),
@@ -56,10 +55,10 @@ export async function GET(req: NextRequest) {
   const vDonPlatform = (process.env.SHOPIFY_VARIANT_DONATION_PLATFORM || "68989588308218").trim();
   const vDonCreator = (process.env.SHOPIFY_VARIANT_DONATION_CREATOR || "68989625008378").trim();
 
-  const items: Array<{ id: string; quantity: number; selling_plan: string }> = [];
-  const pushItem = (variantId: string, quantity: number, sellingPlanId: string) => {
-    if (!variantId || quantity <= 0 || !sellingPlanId) return;
-    items.push({ id: variantId, quantity, selling_plan: sellingPlanId });
+  const items: Array<{ id: number; quantity: number; selling_plan: number }> = [];
+  const pushItem = (variantId: string, quantity: number, planId: string) => {
+    if (!variantId || quantity <= 0 || !planId) return;
+    items.push({ id: Number(variantId), quantity, selling_plan: Number(planId) });
   };
 
   if (wantVideos) pushItem(vVideos, 1, SELLING_PLANS.videos);
@@ -103,27 +102,16 @@ export async function GET(req: NextRequest) {
     .trim()
     .replace(/\/+$/, "");
 
-  const returnUrl = `${appUrl}/?checkout=return`;
-  const checkoutUrl = new URL(`https://${rawDomain}/checkout`);
-  if (email) checkoutUrl.searchParams.set("checkout[email]", email);
-  checkoutUrl.searchParams.set("return_to", returnUrl);
+  const payload = {
+    items,
+    promo: promoCode || "",
+    email: email || "",
+    returnTo: `${appUrl}/?checkout=return`,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
 
-  const finalPath = promoCode
-    ? `/discount/${encodeURIComponent(promoCode)}?redirect=${encodeURIComponent(
-        checkoutUrl.pathname + checkoutUrl.search
-      )}`
-    : checkoutUrl.pathname + checkoutUrl.search;
-
-  const addUrl = new URL(`https://${rawDomain}/cart/add`);
-  items.forEach((item, index) => {
-    addUrl.searchParams.set(`items[${index}][id]`, item.id);
-    addUrl.searchParams.set(`items[${index}][quantity]`, String(item.quantity));
-    addUrl.searchParams.set(`items[${index}][selling_plan]`, item.selling_plan);
-  });
-  addUrl.searchParams.set("return_to", finalPath);
-
-  const clearUrl = new URL(`https://${rawDomain}/cart/clear`);
-  clearUrl.searchParams.set("return_to", addUrl.pathname + addUrl.search);
-
-  return NextResponse.redirect(clearUrl.toString(), { status: 307 });
+  return NextResponse.redirect(
+    `https://${rawDomain}/blogs/actualites/netfcouture-checkout?nf_cart=${encoded}`,
+    { status: 307 }
+  );
 }
