@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import {
@@ -126,6 +126,16 @@ export default function NetfcoutureHome() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [syncingStatus, setSyncingStatus] = useState(false);
   const [checkoutBanner, setCheckoutBanner] = useState<string | null>(null);
+  const [planModalOpen, setPlanModalOpen] = useState(false);
+  const [planEmail, setPlanEmail] = useState('');
+  const [optVideos, setOptVideos] = useState(true);
+  const [optPatterns, setOptPatterns] = useState(false);
+  const [optCommunity, setOptCommunity] = useState(false);
+  const [optAdFree, setOptAdFree] = useState(false);
+  const [optDonationPlatform, setOptDonationPlatform] = useState(false);
+  const [donationCreatorQty, setDonationCreatorQty] = useState(0);
+  const [usePromoGoda, setUsePromoGoda] = useState(true);
+  const [copiedPromo, setCopiedPromo] = useState(false);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
@@ -324,7 +334,7 @@ export default function NetfcoutureHome() {
 
           <button
             type="button"
-            onClick={() => goToShopifyCheckout()}
+            onClick={() => openPlanConfigurator()}
             className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-5 py-2.5 rounded-full text-sm transition cursor-pointer"
           >
             <ShoppingBag className="w-4 h-4" />
@@ -686,7 +696,7 @@ export default function NetfcoutureHome() {
                     )}
                     <button
                       type="button"
-                      onClick={() => goToShopifyCheckout()}
+                      onClick={() => openPlanConfigurator()}
                       className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-black text-xs font-bold cursor-pointer"
                     >
                       S abonner via Shopify
@@ -759,7 +769,7 @@ export default function NetfcoutureHome() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => goToShopifyCheckout()}
+                          onClick={() => openPlanConfigurator()}
                           className="flex items-center gap-2 bg-white/10 hover:bg-white/15 text-amber-300 font-semibold px-3.5 py-2 rounded-lg text-xs transition cursor-pointer"
                         >
                           <Lock className="w-3.5 h-3.5" /> Abonnement requis
@@ -800,6 +810,128 @@ export default function NetfcoutureHome() {
           </div>
         </div>
       )}
-    </div>
+    
+      {planModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-[#14141C] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl text-white">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div>
+                <h2 className="text-lg font-bold">Choisir votre formule personnalisée</h2>
+                <p className="text-xs text-white/60">Abonnement mensuel via Shopify (jngoda.com)</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlanModalOpen(false)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-sm">
+              <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+                <span className="flex items-center gap-2.5">
+                  <input type="checkbox" checked={optVideos} onChange={(e) => setOptVideos(e.target.checked)} />
+                  <span>NETFCOUTURE - Vidéos &amp; Formations</span>
+                </span>
+                <span className="text-amber-300 font-semibold">5 $/mois</span>
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+                <span className="flex items-center gap-2.5">
+                  <input type="checkbox" checked={optPatterns} onChange={(e) => setOptPatterns(e.target.checked)} />
+                  <span>Patrons &amp; Ressources PDF</span>
+                </span>
+                <span className="text-white/60 text-xs">Option</span>
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+                <span className="flex items-center gap-2.5">
+                  <input type="checkbox" checked={optCommunity} onChange={(e) => setOptCommunity(e.target.checked)} />
+                  <span>Espace Communauté</span>
+                </span>
+                <span className="text-white/60 text-xs">Option</span>
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+                <span className="flex items-center gap-2.5">
+                  <input type="checkbox" checked={optAdFree} onChange={(e) => setOptAdFree(e.target.checked)} />
+                  <span>Sans Publicité</span>
+                </span>
+                <span className="text-white/60 text-xs">Option</span>
+              </label>
+
+              <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+                <span className="flex items-center gap-2.5">
+                  <input type="checkbox" checked={optDonationPlatform} onChange={(e) => setOptDonationPlatform(e.target.checked)} />
+                  <span>Don Plateforme (achat unique)</span>
+                </span>
+                <span className="text-white/60 text-xs">Option</span>
+              </label>
+
+              <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+                <span className="text-sm">Don créateur·trice (achat unique)</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={20}
+                  value={donationCreatorQty}
+                  onChange={(e) => setDonationCreatorQty(Math.max(0, Math.min(20, Number(e.target.value) || 0)))}
+                  className="w-20 bg-black/50 border border-white/20 rounded-lg px-2.5 py-1 text-right text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-between gap-3">
+              <label className="flex items-center gap-2 text-xs font-semibold text-amber-200 cursor-pointer">
+                <input type="checkbox" checked={usePromoGoda} onChange={(e) => setUsePromoGoda(e.target.checked)} />
+                <span>Appliquer le code GODA (2 mois offerts / +60j)</span>
+              </label>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText('GODA');
+                    setCopiedPromo(true);
+                    setTimeout(() => setCopiedPromo(false), 1800);
+                  } catch {}
+                }}
+                className="px-2.5 py-1 rounded-md bg-amber-400 text-black text-xs font-bold cursor-pointer"
+              >
+                {copiedPromo ? 'Copié' : 'Copier GODA'}
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs text-white/70">Adresse e-mail (optionnel)</label>
+              <input
+                type="email"
+                value={planEmail}
+                onChange={(e) => setPlanEmail(e.target.value)}
+                placeholder={member?.email || 'vous@exemple.com'}
+                className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setPlanModalOpen(false)}
+                className="px-4 py-2 rounded-lg border border-white/20 text-sm cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => goToShopifyCheckout(planEmail)}
+                className="px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-bold text-sm cursor-pointer"
+              >
+                Continuer vers Shopify
+              </button>
+            </div>
+          </div>
+        </div>
+      )}</div>
   );
 }
+
