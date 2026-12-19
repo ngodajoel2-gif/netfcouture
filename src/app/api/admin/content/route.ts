@@ -1,89 +1,87 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getAdminSecret } from "@/lib/auth";
+import { getAdminSecret, getSessionFromCookies } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
+
+async function isAdminAuthorized(req: NextRequest): Promise<boolean> {
+  const secret = req.headers.get("x-admin-secret");
+  if (secret && secret === getAdminSecret()) return true;
+  const session = await getSessionFromCookies();
+  if (!session?.userId) return false;
+  const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { role: true } });
+  return user?.role === "ADMIN";
+}
+
+export async function GET(req: NextRequest) {
+  if (!(await isAdminAuthorized(req))) {
+    return NextResponse.json({ error: "Acces refuse" }, { status: 403 });
+  }
+
+  const [series, videos] = await Promise.all([
+    prisma.series.findMany({ include: { _count: { select: { videos: true } } }, orderBy: { createdAt: "desc" } }),
+    prisma.video.findMany({ include: { series: true }, orderBy: { createdAt: "desc" } }),
+  ]);
+
+  return NextResponse.json({ series, videos });
+}
 
 export async function POST(req: NextRequest) {
-  try {
-    const authHeader = req.headers.get("authorization") || "";
-    const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-    const body = await req.json();
-    const providedSecret = String(body.adminSecret || bearerToken || "").trim();
-
-    if (!providedSecret || providedSecret !== getAdminSecret()) {
-      return NextResponse.json({ error: "Accès admin refusé." }, { status: 401 });
-    }
-
-    const title = String(body.title || "").trim();
-    const description = String(body.description || "").trim();
-    const category = String(body.category || "FORMATION").trim();
-    const level = String(body.level || "Tous niveaux").trim();
-    const duration = String(body.duration || "30 min").trim();
-    const videoUrl = String(body.videoUrl || "").trim();
-    const thumbnail = String(body.thumbnail || body.thumbnailUrl || "").trim();
-    const patternTitle = String(body.patternTitle || "").trim();
-    const patternPdfUrl = String(body.patternPdfUrl || "").trim();
-    const suppliesRaw = Array.isArray(body.supplies) ? body.supplies : [];
-
-    if (!title || !description || !videoUrl || !thumbnail) {
-      return NextResponse.json(
-        { error: "Titre, description, URL vidéo et URL miniature sont requis." },
-        { status: 400 }
-      );
-    }
-
-    const suppliesToCreate = suppliesRaw
-      .map((s: { item?: string; name?: string; quantity?: string }) => ({
-        item: String(s.item || s.name || "").trim(),
-        quantity: String(s.quantity || "").trim(),
-      }))
-      .filter((s: { item: string; quantity: string }) => s.item && s.quantity);
-
-    const createdVideo = await prisma.video.create({
-      data: {
-        title,
-        description,
-        category,
-        level,
-        duration,
-        videoUrl,
-        thumbnail,
-        isFeatured: Boolean(body.isFeatured),
-        supplies:
-          suppliesToCreate.length > 0
-            ? {
-                create: suppliesToCreate,
-              }
-            : undefined,
-      },
-    });
-
-    if (patternTitle && patternPdfUrl) {
-      await prisma.pattern.create({
-        data: {
-          title: patternTitle,
-          fileUrl: patternPdfUrl,
-          format: String(body.format || "PDF A4 & A0").trim() || "PDF A4 & A0",
-          video: {
-            connect: { id: createdVideo.id },
-          },
-        },
-      });
-    }
-
-    const video = await prisma.video.findUnique({
-      where: { id: createdVideo.id },
-      include: {
-        patterns: true,
-        supplies: true,
-      },
-    });
-
-    return NextResponse.json({ video: video || createdVideo }, { status: 201 });
-  } catch (err) {
-    console.error("Admin create content error:", err);
-    return NextResponse.json(
-      { error: "Erreur lors de l'enregistrement en base de données." },
-      { status: 500 }
-    );
+  if (!(await isAdminAuthorized(req))) {
+    return NextResponse.json({ error: "Acces refuse" }, { status: 403 });
   }
+
+  const body = await req.json();
+
+  if (body.type === "series") {
+    const series = await prisma.series.create({
+      data: {
+        title: String(body.title || "").trim(),
+        description: body.description ? String(body.description) : null,
+        category: String(body.category || "Couture"),
+        coverImage: body.coverImage ? String(body.coverImage) : null,
+        introVideo: body.introVideo ? String(body.introVideo) : null,
+        isFeatured: Boolean(body.isFeatured),
+      },
+    });
+    return NextResponse.json({ ok: true, series });
+  }
+
+  const video = await prisma.video.create({
+    data: {
+      title: String(body.title || "").trim(),
+      description: body.description ? String(body.description) : null,
+      category: String(body.category || "Couture"),
+      thumbnailUrl: body.thumbnailUrl ? String(body.thumbnailUrl) : null,
+      videoUrl: String(body.videoUrl || "").trim(),
+      introVideoUrl: body.introVideoUrl ? String(body.introVideoUrl) : null,
+      patternPdfUrl: body.patternPdfUrl ? String(body.patternPdfUrl) : null,
+      durationSec: Math.max(0, Number(body.durationSec || 0)),
+      isStandalone: body.seriesId ? false : true,
+      seriesId: body.seriesId ? String(body.seriesId) : null,
+      episodeNumber: body.episodeNumber ? Number(body.episodeNumber) : null,
+    },
+  });
+
+  return NextResponse.json({ ok: true, video });
+}
+
+export async function DELETE(req: NextRequest) {
+  if (!(await isAdminAuthorized(req))) {
+    return NextResponse.json({ error: "Acces refuse" }, { status: 403 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const type = searchParams.get("type");
+  const id = searchParams.get("id");
+
+  if (!id) return NextResponse.json({ error: "id requis" }, { status: 400 });
+
+  if (type === "series") {
+    await prisma.series.delete({ where: { id } });
+  } else {
+    await prisma.video.delete({ where: { id } });
+  }
+
+  return NextResponse.json({ ok: true });
 }

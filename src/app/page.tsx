@@ -137,7 +137,7 @@ export default function NetfcoutureHome() {
   const [optAdFree, setOptAdFree] = useState(false);
   const [donationPlatformQty, setDonationPlatformQty] = useState(0);
   const [donationCreatorQty, setDonationCreatorQty] = useState(0);
-  const [usePromoGoda, setUsePromoGoda] = useState(true);
+  const [usePromoGoda, setUsePromoGoda] = useState(false);
   const [copiedPromo, setCopiedPromo] = useState(false);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);

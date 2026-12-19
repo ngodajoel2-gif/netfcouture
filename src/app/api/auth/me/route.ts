@@ -1,70 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 
-const COOKIE_NAME = "netfcouture_session";
-
-function verifyToken(token: string): { userId?: string } | null {
-  if (!token || !token.includes(".")) return null;
-  const [encoded, sig] = token.split(".");
-  if (!encoded || !sig) return null;
-  const secret = process.env.AUTH_SECRET || process.env.SESSION_SECRET || "netfcouture-dev-secret";
-  const expectedSig = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
-  if (sig !== expectedSig) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
-    if (parsed.exp && Number(parsed.exp) < Date.now()) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const cookieToken = req.cookies.get(COOKIE_NAME)?.value || "";
+    const cookieToken = req.cookies.get(SESSION_COOKIE_NAME)?.value || "";
     const authHeader = req.headers.get("authorization") || "";
     const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
     const rawToken = cookieToken || bearerToken;
 
-    const session = verifyToken(rawToken);
-    if (!session?.userId) {
-      return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
+    if (!rawToken) {
+      return NextResponse.json({ user: null }, { status: 200 });
     }
 
-    const dbUser = await prisma.user.findUnique({
+    const session = verifySessionToken(rawToken);
+    if (!session?.userId) {
+      return NextResponse.json({ user: null }, { status: 200 });
+    }
+
+    const user = await prisma.user.findUnique({
       where: { id: session.userId },
       select: {
         id: true,
         email: true,
         name: true,
+        role: true,
         isSubscribed: true,
         subscriptionEndsAt: true,
-        shopifyCustomerId: true,
+        hasVideos: true,
+        hasPatterns: true,
+        hasCommunity: true,
+        hasAdFree: true,
+        draftVideos: true,
+        draftPatterns: true,
+        draftCommunity: true,
+        draftAdFree: true,
+        draftDonationPlatform: true,
+        draftDonationCreator: true,
       },
     });
 
-    if (!dbUser) {
-      return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
+    if (!user) {
+      return NextResponse.json({ user: null }, { status: 200 });
     }
 
     const isActive =
-      Boolean(dbUser.isSubscribed) &&
-      (!dbUser.subscriptionEndsAt || new Date(dbUser.subscriptionEndsAt) > new Date());
+      Boolean(user.isSubscribed) &&
+      (!user.subscriptionEndsAt || new Date(user.subscriptionEndsAt) > new Date());
 
     return NextResponse.json({
-      authenticated: true,
       user: {
-        id: dbUser.id,
-        email: dbUser.email,
-        name: dbUser.name,
+        ...user,
         isActiveSubscriber: isActive,
-        subscriptionEnd: dbUser.subscriptionEndsAt,
-        shopifyCustomerId: dbUser.shopifyCustomerId,
+        subscriptionEnd: user.subscriptionEndsAt,
       },
     });
   } catch (err) {
     console.error("Auth me error:", err);
-    return NextResponse.json({ authenticated: false, user: null }, { status: 200 });
+    return NextResponse.json({ user: null }, { status: 200 });
   }
 }

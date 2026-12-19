@@ -28,6 +28,7 @@ model User {
   shopifyCustomerId  String?   @unique
   subscriptionEndsAt DateTime?
   createdAt          DateTime  @default(now())
+  watchHistory WatchHistory[]
 }
 
 model Video {
@@ -60,4 +61,61 @@ model Supply {
   quantity String
   videoId  String
   video    Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+}
+
+model Series {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  category    String   @default("Couture")
+  coverImage  String?
+  introVideo  String?
+  isFeatured  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  videos      Video[]
+}
+
+model Video {
+  id            String         @id @default(cuid())
+  title         String
+  description   String?
+  category      String         @default("Couture")
+  thumbnailUrl  String?
+  videoUrl      String
+  introVideoUrl String?
+  patternPdfUrl String?
+  durationSec   Int            @default(0)
+  viewsCount    Int            @default(0)
+  isStandalone  Boolean        @default(true)
+  seriesId      String?
+  series        Series?        @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  episodeNumber Int?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  watchHistory  WatchHistory[]
+}
+
+model WatchHistory {
+  id              String   @id @default(cuid())
+  userId          String
+  videoId         String
+  progressSeconds Int      @default(0)
+  durationSeconds Int      @default(0)
+  completed       Boolean  @default(false)
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video           Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  eventType String   @default("VISIT")
+  device    String   @default("Desktop")
+  country   String   @default("Inconnu")
+  path      String   @default("/")
+  createdAt DateTime @default(now())
 }
