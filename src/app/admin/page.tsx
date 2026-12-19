@@ -6,10 +6,11 @@ import Link from 'next/link';
 type PeriodKey = 'day' | 'week' | 'month' | 'year';
 
 export default function AdminDashboard() {
-  const [tab, setTab] = useState<'analytics' | 'content'>('analytics');
+  const [tab, setTab] = useState<'analytics' | 'content' | 'community'>('analytics');
   const [period, setPeriod] = useState<PeriodKey>('day');
   const [data, setData] = useState<any>(null);
   const [content, setContent] = useState<{ series: any[]; videos: any[] }>({ series: [], videos: [] });
+  const [community, setCommunity] = useState<{ stats: any; posts: any[] }>({ stats: { totalPosts: 0, activeMembers: 0, totalViews: 0, totalLikes: 0, totalComments: 0 }, posts: [] });
   const [error, setError] = useState<string | null>(null);
 
   const [seriesForm, setSeriesForm] = useState({ title: '', description: '', category: 'Couture', coverImage: '', introVideo: '' });
@@ -26,6 +27,8 @@ export default function AdminDashboard() {
 
     const cRes = await fetch('/api/admin/content', { credentials: 'include' });
     if (cRes.ok) setContent(await cRes.json());
+    const comRes = await fetch('/api/admin/community', { credentials: 'include' });
+    if (comRes.ok) setCommunity(await comRes.json());
   }
 
   useEffect(() => {
@@ -62,6 +65,11 @@ export default function AdminDashboard() {
       setSavingMsg('Video publiee avec succes.');
       loadAll();
     }
+  }
+
+  async function deleteCommunityPost(id: string) {
+    await fetch('/api/admin/community?id=' + id, { method: 'DELETE', credentials: 'include' });
+    loadAll();
   }
 
   async function deleteItem(type: 'series' | 'video', id: string) {
@@ -122,6 +130,12 @@ export default function AdminDashboard() {
             className={`px-4 py-2 rounded-md text-sm font-bold transition ${tab === 'content' ? 'bg-[#E50914] text-white' : 'bg-white/10 text-neutral-300 hover:bg-white/20'}`}
           >
             Catalogue & Series
+          </button>
+          <button
+            onClick={() => setTab('community')}
+            className={`px-4 py-2 rounded-md text-sm font-bold transition ${tab === 'community' ? 'bg-[#E50914] text-white' : 'bg-white/10 text-neutral-300 hover:bg-white/20'}`}
+          >
+            Communaute
           </button>
           <Link href="/" className="border border-white/25 hover:border-white px-4 py-2 rounded-md text-sm font-semibold">
             Voir le site
@@ -267,6 +281,88 @@ export default function AdminDashboard() {
               </div>
             </section>
           </>
+                ) : tab === 'community' ? (
+          <div className="space-y-6">
+            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              <div className="bg-[#141414] border border-white/10 rounded-xl p-5">
+                <p className="text-xs uppercase text-neutral-400">Posts publies</p>
+                <p className="text-3xl font-black mt-1">{community.stats.totalPosts}</p>
+              </div>
+              <div className="bg-[#141414] border border-white/10 rounded-xl p-5">
+                <p className="text-xs uppercase text-neutral-400">Membres actifs</p>
+                <p className="text-3xl font-black text-emerald-400 mt-1">{community.stats.activeMembers}</p>
+              </div>
+              <div className="bg-[#141414] border border-white/10 rounded-xl p-5">
+                <p className="text-xs uppercase text-neutral-400">Total Vues</p>
+                <p className="text-3xl font-black mt-1">{community.stats.totalViews}</p>
+              </div>
+              <div className="bg-[#141414] border border-white/10 rounded-xl p-5">
+                <p className="text-xs uppercase text-neutral-400">Total Likes</p>
+                <p className="text-3xl font-black text-[#E50914] mt-1">{community.stats.totalLikes}</p>
+              </div>
+              <div className="bg-[#141414] border border-white/10 rounded-xl p-5">
+                <p className="text-xs uppercase text-neutral-400">Commentaires</p>
+                <p className="text-3xl font-black mt-1">{community.stats.totalComments}</p>
+              </div>
+            </section>
+
+            <section className="bg-[#141414] border border-white/10 rounded-xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-400">Moderation & Top Publications</h2>
+                <span className="text-xs text-neutral-500">Triees par succes (Likes / Vues)</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-black/50 text-xs uppercase text-neutral-400">
+                    <tr>
+                      <th className="px-5 py-3">Creation</th>
+                      <th className="px-5 py-3">Auteur</th>
+                      <th className="px-5 py-3">Vues</th>
+                      <th className="px-5 py-3">Likes</th>
+                      <th className="px-5 py-3">Commentaires</th>
+                      <th className="px-5 py-3 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {community.posts.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="px-5 py-6 text-center text-neutral-500">
+                          Aucune creation publiee pour le moment.
+                        </td>
+                      </tr>
+                    ) : (
+                      community.posts.map((p: any) => (
+                        <tr key={p.id} className="hover:bg-white/5 transition">
+                          <td className="px-5 py-3 flex items-center gap-3">
+                            <img src={p.imageUrl} alt={p.title} className="w-12 h-12 rounded object-cover border border-white/10" />
+                            <div>
+                              <p className="font-semibold">{p.title}</p>
+                              {p.fabricUsed && <p className="text-xs text-neutral-400">Tissu : {p.fabricUsed}</p>}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3">
+                            <p className="font-medium">{p.authorName}</p>
+                            <p className="text-xs text-neutral-400">{p.authorEmail}</p>
+                          </td>
+                          <td className="px-5 py-3 font-semibold">{p.viewsCount}</td>
+                          <td className="px-5 py-3 font-bold text-[#E50914]">{p.likesCount}</td>
+                          <td className="px-5 py-3 font-semibold">{p.commentsCount}</td>
+                          <td className="px-5 py-3 text-right">
+                            <button
+                              onClick={() => deleteCommunityPost(p.id)}
+                              className="bg-[#E50914]/20 hover:bg-[#E50914] text-[#E50914] hover:text-white border border-[#E50914]/40 px-3 py-1.5 rounded-md text-xs font-bold transition"
+                            >
+                              Supprimer
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
         ) : (
           <div className="space-y-6">
             {savingMsg && <p className="bg-[#E50914]/20 border border-[#E50914] text-white px-4 py-2 rounded-md text-sm">{savingMsg}</p>}
