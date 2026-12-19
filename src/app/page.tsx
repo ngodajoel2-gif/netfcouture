@@ -210,11 +210,23 @@ export default function NetfcoutureHome() {
     setPlanModalOpen(true);
   }
   function goToShopifyCheckout(targetEmail?: string) {
-    const cleanEmail = (targetEmail || member?.email || '').trim().toLowerCase();
-    const url = cleanEmail
-      ? `/api/checkout?email=${encodeURIComponent(cleanEmail)}`
-      : '/api/checkout';
-    window.location.href = url;
+    const cleanEmail = (targetEmail || member?.email || planEmail || '').trim().toLowerCase();
+    const params = new URLSearchParams();
+
+    if (cleanEmail) params.set('email', cleanEmail);
+    params.set('videos', '1');
+    if (optPatterns) params.set('patterns', '1');
+    if (optCommunity) params.set('community', '1');
+    if (optAdFree) params.set('adFree', '1');
+
+    const donPlatform = Math.max(0, Math.min(500, Math.floor(Number(donationPlatformQty) || 0)));
+    const donCreator = Math.max(0, Math.min(500, Math.floor(Number(donationCreatorQty) || 0)));
+    if (donPlatform > 0) params.set('donationPlatform', String(donPlatform));
+    if (donCreator > 0) params.set('donationCreator', String(donCreator));
+
+    if (usePromoGoda) params.set('promo', 'GODA');
+
+    window.location.href = `/api/checkout?${params.toString()}`;
   }
 
   async function handleAuthSubmit(e: React.FormEvent) {
@@ -958,5 +970,6 @@ export default function NetfcoutureHome() {
       )}</div>
   );
 }
+
 
 
