@@ -304,9 +304,9 @@ export default function NetfcoutureHome() {
     <div className="min-h-screen bg-[#0B0B0F] text-white font-sans">
       <header className="fixed top-0 z-50 w-full flex flex-wrap items-center justify-between gap-3 px-6 md:px-8 py-4 bg-gradient-to-b from-black/95 to-transparent backdrop-blur-sm">
         <div className="flex items-center gap-2 text-2xl font-black tracking-widest">
-          <Scissors className="text-amber-400 w-7 h-7" />
+          <Scissors className="text-[#E50914] w-7 h-7" />
           <span>
-            NETF<span className="text-amber-400">COUTURE</span>
+            NETF<span className="text-[#E50914]">COUTURE</span>
           </span>
         </div>
 
@@ -315,7 +315,7 @@ export default function NetfcoutureHome() {
           <a href="#catalogue" className="hover:text-white transition">Emissions</a>
           <a href="#catalogue" className="hover:text-white transition">Concours</a>
           <a href="#catalogue" className="hover:text-white transition">Patrons PDF</a>
-          <a href="/admin" className="flex items-center gap-1.5 text-amber-300/90 hover:text-amber-200 transition">
+          <a href="/admin" className="flex items-center gap-1.5 text-[#E50914]/90 hover:text-amber-200 transition">
             <ShieldCheck className="w-4 h-4" /> Admin
           </a>
         </nav>
@@ -327,7 +327,7 @@ export default function NetfcoutureHome() {
               onClick={() => setProfileOpen(true)}
               className="flex items-center gap-2 bg-[#16161F] hover:bg-[#1E1E2B] border border-white/15 px-3.5 py-2 rounded-full text-xs transition cursor-pointer"
             >
-              <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
+              <UserCheck className="w-4 h-4 text-[#E50914] shrink-0" />
               <span className="font-semibold max-w-[140px] truncate">
                 {member.name || member.email}
               </span>
@@ -350,7 +350,7 @@ export default function NetfcoutureHome() {
                 setAuthMode('login');
                 setAuthModalOpen(true);
               }}
-              className="px-4 py-2 rounded-full border border-white/25 hover:border-amber-400 text-sm font-semibold text-white transition cursor-pointer"
+              className="px-4 py-2 rounded-full border border-white/25 hover:border-[#E50914] text-sm font-semibold text-white transition cursor-pointer"
             >
               Connexion / Inscription
             </button>
@@ -359,7 +359,7 @@ export default function NetfcoutureHome() {
           <button
             type="button"
             onClick={() => openPlanConfigurator()}
-            className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-5 py-2.5 rounded-full text-sm transition cursor-pointer"
+            className="flex items-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-black font-bold px-5 py-2.5 rounded-full text-sm transition cursor-pointer"
           >
             <ShoppingBag className="w-4 h-4" />
             S abonner via Shopify
@@ -368,7 +368,7 @@ export default function NetfcoutureHome() {
       </header>
 
       {checkoutBanner && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl bg-[#161A22] border border-amber-400/50 text-amber-200 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-xs shadow-xl">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-xl bg-[#161A22] border border-[#E50914]/50 text-amber-200 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-xs shadow-xl">
           <span>{checkoutBanner}</span>
           <button
             type="button"
@@ -386,7 +386,7 @@ export default function NetfcoutureHome() {
       >
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0F] via-[#0B0B0F]/50 to-transparent" />
         <div className="relative z-10 max-w-2xl px-6 md:px-8 pb-20 space-y-5">
-          <span className="inline-flex items-center gap-2 bg-amber-400/20 text-amber-300 border border-amber-400/40 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
+          <span className="inline-flex items-center gap-2 bg-[#E50914]/20 text-[#E50914] border border-[#E50914]/40 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" /> Original NETFCOUTURE
           </span>
           <h1 className="text-5xl md:text-6xl font-extrabold leading-tight">
@@ -419,7 +419,7 @@ export default function NetfcoutureHome() {
                   setSelectedVideo(item);
                   setActiveTab('patterns');
                 }}
-                className="group bg-[#15151C] rounded-xl overflow-hidden border border-white/5 hover:border-amber-400/60 transition cursor-pointer"
+                className="group bg-[#15151C] rounded-xl overflow-hidden border border-white/5 hover:border-[#E50914]/60 transition cursor-pointer"
               >
                 <div className="relative h-52 overflow-hidden">
                   <img
@@ -428,11 +428,11 @@ export default function NetfcoutureHome() {
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                   />
                   <div className="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition flex items-center justify-center">
-                    <div className="w-12 h-12 rounded-full bg-amber-400 text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+                    <div className="w-12 h-12 rounded-full bg-[#E50914] text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
                       <Play className="w-6 h-6 fill-black ml-0.5" />
                     </div>
                   </div>
-                  <span className="absolute top-3 left-3 bg-black/75 text-amber-300 text-xs px-2.5 py-1 rounded-md font-semibold">
+                  <span className="absolute top-3 left-3 bg-black/75 text-[#E50914] text-xs px-2.5 py-1 rounded-md font-semibold">
                     {item.category}
                   </span>
                 </div>
@@ -453,7 +453,7 @@ export default function NetfcoutureHome() {
           <div className="w-full max-w-lg bg-[#14141C] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-amber-400" />
+                <UserCheck className="w-5 h-5 text-[#E50914]" />
                 <h2 className="text-base font-bold">Mon Profil et Abonnement</h2>
               </div>
               <button
@@ -480,7 +480,7 @@ export default function NetfcoutureHome() {
                   className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                     isSubscribed
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                      : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
+                      : 'bg-[#E50914]/15 text-[#E50914] border border-[#E50914]/30'
                   }`}
                 >
                   {isSubscribed ? 'Abonnement actif' : 'Non abonne'}
@@ -500,7 +500,7 @@ export default function NetfcoutureHome() {
               <button
                 type="button"
                 onClick={() => goToShopifyCheckout(member.email)}
-                className="flex-1 flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold py-2.5 px-4 rounded-lg text-sm transition cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-black font-bold py-2.5 px-4 rounded-lg text-sm transition cursor-pointer"
               >
                 <CreditCard className="w-4 h-4" />
                 {isSubscribed ? 'Renouveler via Shopify' : 'Payer l abonnement Shopify'}
@@ -543,7 +543,7 @@ export default function NetfcoutureHome() {
                   }}
                   className={`text-sm font-bold pb-1 border-b-2 transition cursor-pointer ${
                     authMode === 'login'
-                      ? 'border-amber-400 text-amber-400'
+                      ? 'border-[#E50914] text-[#E50914]'
                       : 'border-transparent text-neutral-400 hover:text-white'
                   }`}
                 >
@@ -557,7 +557,7 @@ export default function NetfcoutureHome() {
                   }}
                   className={`text-sm font-bold pb-1 border-b-2 transition cursor-pointer ${
                     authMode === 'register'
-                      ? 'border-amber-400 text-amber-400'
+                      ? 'border-[#E50914] text-[#E50914]'
                       : 'border-transparent text-neutral-400 hover:text-white'
                   }`}
                 >
@@ -582,7 +582,7 @@ export default function NetfcoutureHome() {
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
                     placeholder="Ex. Atelier Claire"
-                    className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+                    className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#E50914]"
                   />
                 </div>
               )}
@@ -595,14 +595,14 @@ export default function NetfcoutureHome() {
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   placeholder="membre@exemple.com"
-                  className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+                  className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#E50914]"
                 />
               </div>
 
-                            <div className="bg-[#0E0E14] border border-amber-400/30 p-3 rounded-xl space-y-2">
+                            <div className="bg-[#0E0E14] border border-[#E50914]/30 p-3 rounded-xl space-y-2">
                 <label className="flex items-center justify-between cursor-pointer">
                   <span className="flex items-center gap-2.5">
-                    <input type="checkbox" checked={usePromoGoda} onChange={(e) => setUsePromoGoda(e.target.checked)} className="accent-amber-400 w-4 h-4" />
+                    <input type="checkbox" checked={usePromoGoda} onChange={(e) => setUsePromoGoda(e.target.checked)} className="accent-[#E50914] w-4 h-4" />
                     <span>Code promo <strong>GODA</strong> (2 mois offerts)</span>
                   </span>
                   <span className="text-xs font-bold text-emerald-300">-100% x2</span>
@@ -610,7 +610,7 @@ export default function NetfcoutureHome() {
                 {usePromoGoda && (
                   <div className="flex items-center justify-between gap-2 pt-1 text-xs text-neutral-300">
                     <span>Applique automatiquement au checkout ou copiez <strong>GODA</strong> :</span>
-                    <button type="button" onClick={() => { navigator.clipboard?.writeText("GODA").catch(() => {}); setCopiedPromo(true); setTimeout(() => setCopiedPromo(false), 1800); }} className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-amber-300 font-semibold cursor-pointer">
+                    <button type="button" onClick={() => { navigator.clipboard?.writeText("GODA").catch(() => {}); setCopiedPromo(true); setTimeout(() => setCopiedPromo(false), 1800); }} className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[#E50914] font-semibold cursor-pointer">
                       {copiedPromo ? "Copie !" : "Copier GODA"}
                     </button>
                   </div>
@@ -626,7 +626,7 @@ export default function NetfcoutureHome() {
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder="********"
-                  className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
+                  className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#E50914]"
                 />
               </div>
 
@@ -645,7 +645,7 @@ export default function NetfcoutureHome() {
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full bg-amber-400 hover:bg-amber-300 disabled:opacity-60 text-black font-bold py-2.5 rounded-lg text-sm transition cursor-pointer"
+                className="w-full bg-[#E50914] hover:bg-[#b80710] disabled:opacity-60 text-black font-bold py-2.5 rounded-lg text-sm transition cursor-pointer"
               >
                 {authLoading
                   ? 'Traitement...'
@@ -672,7 +672,7 @@ export default function NetfcoutureHome() {
                   onClick={() => setLoopMode(!loopMode)}
                   className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition cursor-pointer ${
                     loopMode
-                      ? 'bg-amber-400 text-black border-amber-400 font-bold'
+                      ? 'bg-[#E50914] text-black border-[#E50914] font-bold'
                       : 'border-white/20 text-neutral-300 hover:border-white'
                   }`}
                 >
@@ -699,7 +699,7 @@ export default function NetfcoutureHome() {
                 />
               ) : (
                 <div className="p-6 text-center max-w-md space-y-4">
-                  <Lock className="w-10 h-10 text-amber-400 mx-auto" />
+                  <Lock className="w-10 h-10 text-[#E50914] mx-auto" />
                   <h3 className="text-lg font-bold">Contenu reserve aux abonnes actifs</h3>
                   <p className="text-xs text-neutral-300">
                     Activez votre abonnement via Shopify pour visionner la video et telecharger les patrons PDF.
@@ -713,7 +713,7 @@ export default function NetfcoutureHome() {
                           setAuthMode('login');
                           setAuthModalOpen(true);
                         }}
-                        className="px-4 py-2 rounded-lg border border-white/25 text-xs font-semibold hover:border-amber-400 cursor-pointer"
+                        className="px-4 py-2 rounded-lg border border-white/25 text-xs font-semibold hover:border-[#E50914] cursor-pointer"
                       >
                         Connexion / Creer un compte
                       </button>
@@ -721,7 +721,7 @@ export default function NetfcoutureHome() {
                     <button
                       type="button"
                       onClick={() => openPlanConfigurator()}
-                      className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-black text-xs font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#b80710] text-black text-xs font-bold cursor-pointer"
                     >
                       S abonner via Shopify
                     </button>
@@ -737,7 +737,7 @@ export default function NetfcoutureHome() {
                   onClick={() => setActiveTab('patterns')}
                   className={`pb-3 text-sm font-semibold border-b-2 transition cursor-pointer ${
                     activeTab === 'patterns'
-                      ? 'border-amber-400 text-amber-400'
+                      ? 'border-[#E50914] text-[#E50914]'
                       : 'border-transparent text-neutral-400 hover:text-white'
                   }`}
                 >
@@ -748,7 +748,7 @@ export default function NetfcoutureHome() {
                   onClick={() => setActiveTab('supplies')}
                   className={`pb-3 text-sm font-semibold border-b-2 transition cursor-pointer ${
                     activeTab === 'supplies'
-                      ? 'border-amber-400 text-amber-400'
+                      ? 'border-[#E50914] text-[#E50914]'
                       : 'border-transparent text-neutral-400 hover:text-white'
                   }`}
                 >
@@ -759,7 +759,7 @@ export default function NetfcoutureHome() {
                   onClick={() => setActiveTab('community')}
                   className={`pb-3 text-sm font-semibold border-b-2 transition cursor-pointer ${
                     activeTab === 'community'
-                      ? 'border-amber-400 text-amber-400'
+                      ? 'border-[#E50914] text-[#E50914]'
                       : 'border-transparent text-neutral-400 hover:text-white'
                   }`}
                 >
@@ -786,7 +786,7 @@ export default function NetfcoutureHome() {
                           target="_blank"
                           rel="noopener noreferrer"
                           download
-                          className="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-black font-bold px-4 py-2 rounded-lg text-sm transition"
+                          className="flex items-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-black font-bold px-4 py-2 rounded-lg text-sm transition"
                         >
                           <Download className="w-4 h-4" /> Telecharger
                         </a>
@@ -794,7 +794,7 @@ export default function NetfcoutureHome() {
                         <button
                           type="button"
                           onClick={() => openPlanConfigurator()}
-                          className="flex items-center gap-2 bg-white/10 hover:bg-white/15 text-amber-300 font-semibold px-3.5 py-2 rounded-lg text-xs transition cursor-pointer"
+                          className="flex items-center gap-2 bg-white/10 hover:bg-white/15 text-[#E50914] font-semibold px-3.5 py-2 rounded-lg text-xs transition cursor-pointer"
                         >
                           <Lock className="w-3.5 h-3.5" /> Abonnement requis
                         </button>
@@ -812,7 +812,7 @@ export default function NetfcoutureHome() {
                       className="flex items-center justify-between bg-[#1B1B24] px-4 py-3 rounded-lg border border-white/5"
                     >
                       <span className="flex items-center gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-amber-400" />
+                        <CheckCircle2 className="w-4 h-4 text-[#E50914]" />
                         {s.item}
                       </span>
                       <span className="text-sm text-neutral-300 font-medium">{s.quantity}</span>
@@ -823,7 +823,7 @@ export default function NetfcoutureHome() {
 
               {activeTab === 'community' && (
                 <div className="text-center py-8 bg-[#1B1B24] rounded-xl border border-dashed border-white/15">
-                  <Users className="w-8 h-8 text-amber-400 mx-auto mb-2" />
+                  <Users className="w-8 h-8 text-[#E50914] mx-auto mb-2" />
                   <p className="font-semibold">Partagez votre creation terminee</p>
                   <p className="text-xs text-neutral-400 mt-1">
                     Les abonnes peuvent poster leurs photos et participer au concours mensuel.
@@ -858,7 +858,7 @@ export default function NetfcoutureHome() {
                   <input type="checkbox" checked={optVideos} onChange={(e) => setOptVideos(e.target.checked)} />
                   <span>NETFCOUTURE - Vidéos &amp; Formations</span>
                 </span>
-                <span className="text-amber-300 font-semibold">4 €/mois</span>
+                <span className="text-[#E50914] font-semibold">4 €/mois</span>
               </label>
 
               <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
@@ -866,7 +866,7 @@ export default function NetfcoutureHome() {
                   <input type="checkbox" checked={optPatterns} onChange={(e) => setOptPatterns(e.target.checked)} />
                   <span>Patrons &amp; Ressources PDF</span>
                 </span>
-                <span className="text-amber-300 font-semibold">+3 €/mois</span>
+                <span className="text-[#E50914] font-semibold">+3 €/mois</span>
               </label>
 
               <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
@@ -874,7 +874,7 @@ export default function NetfcoutureHome() {
                   <input type="checkbox" checked={optCommunity} onChange={(e) => setOptCommunity(e.target.checked)} />
                   <span>Espace Communauté</span>
                 </span>
-                <span className="text-amber-300 font-semibold">+2 €/mois</span>
+                <span className="text-[#E50914] font-semibold">+2 €/mois</span>
               </label>
 
               <label className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
@@ -882,7 +882,7 @@ export default function NetfcoutureHome() {
                   <input type="checkbox" checked={optAdFree} onChange={(e) => setOptAdFree(e.target.checked)} />
                   <span>Sans Publicité</span>
                 </span>
-                <span className="text-amber-300 font-semibold">+3 €/mois</span>
+                <span className="text-[#E50914] font-semibold">+3 €/mois</span>
               </label>
 
                             <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
@@ -913,7 +913,7 @@ export default function NetfcoutureHome() {
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-between gap-3">
+            <div className="p-3 rounded-xl bg-[#E50914]/10 border border-[#E50914]/30 flex items-center justify-between gap-3">
               <label className="flex items-center gap-2 text-xs font-semibold text-amber-200 cursor-pointer">
                 <input type="checkbox" checked={usePromoGoda} onChange={(e) => setUsePromoGoda(e.target.checked)} />
                 <span>Appliquer le code GODA (2 mois offerts / +60j)</span>
@@ -927,7 +927,7 @@ export default function NetfcoutureHome() {
                     setTimeout(() => setCopiedPromo(false), 1800);
                   } catch {}
                 }}
-                className="px-2.5 py-1 rounded-md bg-amber-400 text-black text-xs font-bold cursor-pointer"
+                className="px-2.5 py-1 rounded-md bg-[#E50914] text-black text-xs font-bold cursor-pointer"
               >
                 {copiedPromo ? 'Copié' : 'Copier GODA'}
               </button>
@@ -946,7 +946,7 @@ export default function NetfcoutureHome() {
 
             <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm">
               <span className="text-white/75 font-medium">Total estimé / mois</span>
-              <span className="text-amber-300 font-bold text-base">
+              <span className="text-[#E50914] font-bold text-base">
                 {(
                   (optVideos ? 4 : 0) +
                   (optPatterns ? 3 : 0) +
@@ -969,7 +969,7 @@ export default function NetfcoutureHome() {
               <button
                 type="button"
                 onClick={() => goToShopifyCheckout(planEmail)}
-                className="px-5 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-bold text-sm cursor-pointer"
+                className="px-5 py-2.5 rounded-lg bg-[#E50914] hover:bg-[#b80710] text-black font-bold text-sm cursor-pointer"
               >
                 Continuer vers Shopify
               </button>
