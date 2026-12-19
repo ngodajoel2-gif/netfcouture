@@ -1,16 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
-import { verifyPassword } from "@/lib/auth";
-
-const COOKIE_NAME = "netfcouture_session";
-
-function signToken(payload: Record<string, unknown>): string {
-  const secret = process.env.AUTH_SECRET || process.env.SESSION_SECRET || "netfcouture-dev-secret";
-  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const sig = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
-  return `${encoded}.${sig}`;
-}
+import { SESSION_COOKIE_NAME, signSessionToken, verifyPassword } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -37,28 +27,35 @@ export async function POST(req: NextRequest) {
       Boolean(user.isSubscribed) &&
       (!user.subscriptionEndsAt || new Date(user.subscriptionEndsAt) > new Date());
 
-    const token = signToken({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      isActiveSubscriber: isActive,
-      exp: Date.now() + 1000 * 60 * 60 * 24 * 30,
-    });
+    const token = signSessionToken(
+      {
+        userId: user.id,
+        email: user.email,
+        isActiveSubscriber: isActive,
+      },
+      60 * 60 * 24 * 30
+    );
 
     const res = NextResponse.json({
       user: {
         id: user.id,
         email: user.email,
         name: user.name,
+        role: user.role,
         isActiveSubscriber: isActive,
         subscriptionEnd: user.subscriptionEndsAt,
+        hasVideos: user.hasVideos || isActive,
+        hasPatterns: user.hasPatterns || isActive,
+        hasCommunity: user.hasCommunity || isActive,
+        hasAdFree: user.hasAdFree || isActive,
       },
       token,
     });
 
-    res.cookies.set(COOKIE_NAME, token, {
+    res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: 60 * 60 * 24 * 30,
     });
