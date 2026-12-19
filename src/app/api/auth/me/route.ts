@@ -2,6 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 
+function jsonNoStore(data: unknown, status = 200) {
+  return NextResponse.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+      Pragma: "no-cache",
+      Expires: "0",
+    },
+  });
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,53 +21,49 @@ export async function GET(req: NextRequest) {
     const rawToken = cookieToken || bearerToken;
 
     if (!rawToken) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return jsonNoStore({ user: null });
     }
 
     const session = verifySessionToken(rawToken);
     if (!session?.userId) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return jsonNoStore({ user: null });
     }
 
-    const user = await prisma.user.findUnique({
+    const user: any = await (prisma as any).user.findUnique({
       where: { id: session.userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        isSubscribed: true,
-        subscriptionEndsAt: true,
-        hasVideos: true,
-        hasPatterns: true,
-        hasCommunity: true,
-        hasAdFree: true,
-        draftVideos: true,
-        draftPatterns: true,
-        draftCommunity: true,
-        draftAdFree: true,
-        draftDonPlatform: true,
-        draftDonCreator: true,
-      },
     });
 
     if (!user) {
-      return NextResponse.json({ user: null }, { status: 200 });
+      return jsonNoStore({ user: null });
     }
 
     const isActive =
       Boolean(user.isSubscribed) &&
       (!user.subscriptionEndsAt || new Date(user.subscriptionEndsAt) > new Date());
 
-    return NextResponse.json({
+    return jsonNoStore({
       user: {
-        ...user,
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        isSubscribed: Boolean(user.isSubscribed),
         isActiveSubscriber: isActive,
         subscriptionEnd: user.subscriptionEndsAt,
+        hasVideos: Boolean(user.hasVideos || isActive),
+        hasPatterns: Boolean(user.hasPatterns || isActive),
+        hasCommunity: Boolean(user.hasCommunity || isActive),
+        hasAdFree: Boolean(user.hasAdFree || isActive),
+        draftVideos: Boolean(user.draftVideos),
+        draftPatterns: Boolean(user.draftPatterns),
+        draftCommunity: Boolean(user.draftCommunity),
+        draftAdFree: Boolean(user.draftAdFree),
+        draftDonPlatform: user.draftDonPlatform ?? 0,
+        draftDonCreator: user.draftDonCreator ?? 0,
       },
     });
   } catch (err) {
     console.error("Auth me error:", err);
-    return NextResponse.json({ user: null }, { status: 200 });
+    return jsonNoStore({ user: null });
   }
 }
