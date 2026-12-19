@@ -44,9 +44,7 @@ model Video {
   patterns    Pattern[]
   supplies    Supply[]
   createdAt   DateTime  @default(now())
-  category      String         @default("Couture")
   thumbnailUrl  String?
-  videoUrl      String         @default("")
   introVideoUrl String?
   patternPdfUrl String?
   durationSec   Int            @default(0)
