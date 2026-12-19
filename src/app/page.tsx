@@ -1,4 +1,6 @@
-﻿'use client';
+﻿import { FloatingPlanBar } from '@/components/FloatingPlanBar';
+import { LockedFeatureCard } from '@/components/LockedFeatureCard';
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import {
@@ -205,7 +207,13 @@ export default function NetfcoutureHome() {
   }, []);
 
   function openPlanConfigurator(targetEmail?: string) {
-    const cleanEmail = (targetEmail || member?.email || planEmail || '').trim().toLowerCase();
+    if (!member) {
+      setPendingOpenConfigurator(true);
+      setAuthMode('register');
+      setAuthModalOpen(true);
+      return;
+    }
+    const cleanEmail = (targetEmail || member.email || planEmail || '').trim().toLowerCase();
     setPlanEmail(cleanEmail);
     setPlanModalOpen(true);
   }
@@ -970,6 +978,7 @@ export default function NetfcoutureHome() {
       )}</div>
   );
 }
+
 
 
 
