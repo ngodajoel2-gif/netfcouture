@@ -1,4 +1,4 @@
-﻿import { FloatingPlanBar } from '@/components/FloatingPlanBar';
+import { FloatingPlanBar } from '@/components/FloatingPlanBar';
 import { LockedFeatureCard } from '@/components/LockedFeatureCard';
 'use client';
 
@@ -129,6 +129,7 @@ export default function NetfcoutureHome() {
   const [syncingStatus, setSyncingStatus] = useState(false);
   const [checkoutBanner, setCheckoutBanner] = useState<string | null>(null);
   const [planModalOpen, setPlanModalOpen] = useState(false);
+  const [pendingOpenConfigurator, setPendingOpenConfigurator] = useState(false);
   const [planEmail, setPlanEmail] = useState('');
   const [optVideos, setOptVideos] = useState(true);
   const [optPatterns, setOptPatterns] = useState(false);
