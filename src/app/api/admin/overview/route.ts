@@ -1,11 +1,23 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { getSessionFromCookies, getAdminSecret } from '@/lib/auth';
 
-export async function GET() {
-  const user = await getCurrentUser();
-  if (!user || user.role !== 'ADMIN') {
-    return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
+export async function GET(req: Request) {
+  const session = await getSessionFromCookies();
+  const headerSecret = req.headers.get('x-admin-secret');
+  const hasSecretAccess = Boolean(headerSecret && headerSecret === getAdminSecret());
+
+  let isAuthorized = hasSecretAccess;
+  if (!isAuthorized && session) {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { role: true },
+    });
+    isAuthorized = dbUser?.role === 'ADMIN';
+  }
+
+  if (!isAuthorized) {
+    return NextResponse.json({ error: 'Acces refuse' }, { status: 403 });
   }
 
   const [
@@ -18,11 +30,11 @@ export async function GET() {
     recentUsers,
   ] = await Promise.all([
     prisma.user.count(),
-    prisma.user.count({ where: { isActive: true } }),
-    prisma.user.count({ where: { hasVideos: true } }),
-    prisma.user.count({ where: { hasPatterns: true } }),
-    prisma.user.count({ where: { hasCommunity: true } }),
-    prisma.user.count({ where: { hasAdFree: true } }),
+    prisma.user.count({ where: { isSubscribed: true } }),
+    prisma.user.count({ where: { OR: [{ hasVideos: true }, { isSubscribed: true }] } }),
+    prisma.user.count({ where: { OR: [{ hasPatterns: true }, { isSubscribed: true }] } }),
+    prisma.user.count({ where: { OR: [{ hasCommunity: true }, { isSubscribed: true }] } }),
+    prisma.user.count({ where: { OR: [{ hasAdFree: true }, { isSubscribed: true }] } }),
     prisma.user.findMany({
       orderBy: { createdAt: 'desc' },
       take: 25,
@@ -30,7 +42,7 @@ export async function GET() {
         id: true,
         name: true,
         email: true,
-        isActive: true,
+        isSubscribed: true,
         hasVideos: true,
         hasPatterns: true,
         hasCommunity: true,
@@ -50,7 +62,7 @@ export async function GET() {
 
   const pendingDrafts = recentUsers.filter(
     (u) =>
-      !u.isActive &&
+      !u.isSubscribed &&
       (u.draftPatterns ||
         u.draftCommunity ||
         u.draftAdFree ||
@@ -72,6 +84,6 @@ export async function GET() {
         adFree: adFreeCount,
       },
     },
-    users: recentUsers,
+    users: recentUsers.map((u) => ({ ...u, isActive: u.isSubscribed })),
   });
 }

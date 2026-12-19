@@ -11,7 +11,20 @@ model User {
   email              String    @unique
   name               String?
   password           String
+  role               String    @default("USER")
   isSubscribed       Boolean   @default(false)
+  hasVideos          Boolean   @default(false)
+  hasPatterns        Boolean   @default(false)
+  hasCommunity       Boolean   @default(false)
+  hasAdFree          Boolean   @default(false)
+  draftVideos        Boolean   @default(true)
+  draftPatterns      Boolean   @default(false)
+  draftCommunity     Boolean   @default(false)
+  draftAdFree        Boolean   @default(false)
+  draftDonPlatform   Int       @default(0)
+  draftDonCreator    Int       @default(0)
+  draftPromoCode     String    @default("GODA")
+  lastCheckoutAt     DateTime?
   shopifyCustomerId  String?   @unique
   subscriptionEndsAt DateTime?
   createdAt          DateTime  @default(now())

@@ -1,34 +1,37 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getCurrentUser } from '@/lib/auth';
+import { getSessionFromCookies } from '@/lib/auth';
+
+async function getSessionUser() {
+  const session = await getSessionFromCookies();
+  if (!session) return null;
+  return prisma.user.findUnique({ where: { id: session.userId } });
+}
 
 export async function GET() {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: 'Non authentifie' }, { status: 401 });
 
-  const dbUser = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: {
-      draftVideos: true,
-      draftPatterns: true,
-      draftCommunity: true,
-      draftAdFree: true,
-      draftDonPlatform: true,
-      draftDonCreator: true,
-      draftPromoCode: true,
-      hasVideos: true,
-      hasPatterns: true,
-      hasCommunity: true,
-      hasAdFree: true,
+  return NextResponse.json({
+    draft: {
+      draftVideos: user.draftVideos,
+      draftPatterns: user.draftPatterns,
+      draftCommunity: user.draftCommunity,
+      draftAdFree: user.draftAdFree,
+      draftDonPlatform: user.draftDonPlatform,
+      draftDonCreator: user.draftDonCreator,
+      draftPromoCode: user.draftPromoCode,
+      hasVideos: user.hasVideos || user.isSubscribed,
+      hasPatterns: user.hasPatterns || user.isSubscribed,
+      hasCommunity: user.hasCommunity || user.isSubscribed,
+      hasAdFree: user.hasAdFree || user.isSubscribed,
     },
   });
-
-  return NextResponse.json({ draft: dbUser });
 }
 
 export async function POST(req: Request) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: 'Non authentifie' }, { status: 401 });
 
   const body = await req.json();
   const updated = await prisma.user.update({
