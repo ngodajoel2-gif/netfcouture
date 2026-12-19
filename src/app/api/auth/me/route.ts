@@ -21,12 +21,12 @@ export async function GET(req: NextRequest) {
     const rawToken = cookieToken || bearerToken;
 
     if (!rawToken) {
-      return jsonNoStore({ user: null });
+      return jsonNoStore({ authenticated: false, user: null });
     }
 
     const session = verifySessionToken(rawToken);
     if (!session?.userId) {
-      return jsonNoStore({ user: null });
+      return jsonNoStore({ authenticated: false, user: null });
     }
 
     const user: any = await (prisma as any).user.findUnique({
@@ -34,15 +34,14 @@ export async function GET(req: NextRequest) {
     });
 
     if (!user) {
-      return jsonNoStore({ user: null });
+      return jsonNoStore({ authenticated: false, user: null });
     }
 
     const isActive =
       Boolean(user.isSubscribed) &&
       (!user.subscriptionEndsAt || new Date(user.subscriptionEndsAt) > new Date());
 
-    return jsonNoStore({
-      user: {
+    return jsonNoStore({ authenticated: true, user: {
         id: user.id,
         email: user.email,
         name: user.name,
@@ -64,6 +63,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (err) {
     console.error("Auth me error:", err);
-    return jsonNoStore({ user: null });
+    return jsonNoStore({ authenticated: false, user: null });
   }
 }
