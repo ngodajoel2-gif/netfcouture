@@ -1,6 +1,6 @@
+'use client';
 import { FloatingPlanBar } from '@/components/FloatingPlanBar';
 import { LockedFeatureCard } from '@/components/LockedFeatureCard';
-'use client';
 
 import React, { useEffect, useState } from 'react';
 import {
