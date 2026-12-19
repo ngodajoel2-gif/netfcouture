@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAdminSecret, getSessionFromCookies } from "@/lib/auth";
 
-export const dynamic = "force-dynamic";
 
 async function isAdminAuthorized(req: NextRequest): Promise<boolean> {
   const secret = req.headers.get("x-admin-secret");
