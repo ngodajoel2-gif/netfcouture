@@ -18,41 +18,47 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Acces refuse" }, { status: 403 });
   }
 
+  const db = prisma as any;
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
   const [users, eventsToday, allEvents, watchAll, topVideos] = await Promise.all([
-    prisma.user.findMany({
+    db.user.findMany({
       orderBy: { createdAt: "desc" },
       include: { watchHistory: true },
     }),
-    prisma.analyticsEvent.findMany({ where: { createdAt: { gte: startOfToday } } }),
-    prisma.analyticsEvent.findMany({ take: 2000, orderBy: { createdAt: "desc" } }),
-    prisma.watchHistory.findMany(),
-    prisma.video.findMany({ orderBy: { viewsCount: "desc" }, take: 5, include: { series: true } }),
+    db.analyticsEvent.findMany({ where: { createdAt: { gte: startOfToday } } }),
+    db.analyticsEvent.findMany({ take: 2000, orderBy: { createdAt: "desc" } }),
+    db.watchHistory.findMany(),
+    db.video.findMany({ orderBy: { viewsCount: "desc" }, take: 5, include: { series: true } }),
   ]);
 
   const totalMembers = users.length;
-  const activeSubscribers = users.filter((u) => u.isSubscribed).length;
+  const activeSubscribers = users.filter((u: any) => u.isSubscribed).length;
   const conversionRate = totalMembers > 0 ? Math.round((activeSubscribers / totalMembers) * 100) : 0;
   const savedDrafts = users.filter(
-    (u) => u.draftPatterns || u.draftCommunity || u.draftAdFree || (u.draftDonationPlatform || 0) > 0 || (u.draftDonationCreator || 0) > 0
+    (u: any) =>
+      u.draftPatterns ||
+      u.draftCommunity ||
+      u.draftAdFree ||
+      (u.draftDonPlatform || 0) > 0 ||
+      (u.draftDonCreator || 0) > 0
   ).length;
 
-  const totalWatchSeconds = watchAll.reduce((acc, w) => acc + (w.progressSeconds || 0), 0);
+  const totalWatchSeconds = watchAll.reduce((acc: number, w: any) => acc + (w.progressSeconds || 0), 0);
   const totalWatchHours = Math.round((totalWatchSeconds / 3600) * 10) / 10;
 
   const devicesMap: Record<string, number> = {};
   const countriesMap: Record<string, number> = {};
-  for (const ev of allEvents) {
+  for (const ev of allEvents as any[]) {
     devicesMap[ev.device] = (devicesMap[ev.device] || 0) + 1;
     countriesMap[ev.country] = (countriesMap[ev.country] || 0) + 1;
   }
 
-  const activeUsersToday = new Set(eventsToday.map((e) => e.userId).filter(Boolean)).size;
+  const activeUsersToday = new Set((eventsToday as any[]).map((e) => e.userId).filter(Boolean)).size;
 
-  const memberList = users.slice(0, 50).map((u) => {
-    const sec = u.watchHistory.reduce((acc, w) => acc + (w.progressSeconds || 0), 0);
+  const memberList = users.slice(0, 50).map((u: any) => {
+    const sec = (u.watchHistory || []).reduce((acc: number, w: any) => acc + (w.progressSeconds || 0), 0);
     return {
       id: u.id,
       name: u.name || "Membre",
@@ -63,8 +69,8 @@ export async function GET(req: NextRequest) {
       hasPatterns: u.hasPatterns,
       hasCommunity: u.hasCommunity,
       hasAdFree: u.hasAdFree,
-      draftDonationPlatform: u.draftDonationPlatform || 0,
-      draftDonationCreator: u.draftDonationCreator || 0,
+      draftDonationPlatform: u.draftDonPlatform || 0,
+      draftDonationCreator: u.draftDonCreator || 0,
       watchHours: Math.round((sec / 3600) * 10) / 10,
     };
   });
@@ -81,10 +87,10 @@ export async function GET(req: NextRequest) {
       mrrEstimated: activeSubscribers * 12,
     },
     perks: {
-      videos: users.filter((u) => u.hasVideos || u.isSubscribed).length,
-      patterns: users.filter((u) => u.hasPatterns || u.isSubscribed).length,
-      community: users.filter((u) => u.hasCommunity || u.isSubscribed).length,
-      adFree: users.filter((u) => u.hasAdFree || u.isSubscribed).length,
+      videos: users.filter((u: any) => u.hasVideos || u.isSubscribed).length,
+      patterns: users.filter((u: any) => u.hasPatterns || u.isSubscribed).length,
+      community: users.filter((u: any) => u.hasCommunity || u.isSubscribed).length,
+      adFree: users.filter((u: any) => u.hasAdFree || u.isSubscribed).length,
     },
     devices: Object.entries(devicesMap).map(([name, count]) => ({ name, count })),
     countries: Object.entries(countriesMap)

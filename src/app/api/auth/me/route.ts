@@ -37,8 +37,8 @@ export async function GET(req: NextRequest) {
         draftPatterns: true,
         draftCommunity: true,
         draftAdFree: true,
-        draftDonationPlatform: true,
-        draftDonationCreator: true,
+        draftDonPlatform: true,
+        draftDonCreator: true,
       },
     });
 

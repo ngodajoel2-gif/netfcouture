@@ -44,6 +44,18 @@ model Video {
   patterns    Pattern[]
   supplies    Supply[]
   createdAt   DateTime  @default(now())
+  category      String         @default("Couture")
+  thumbnailUrl  String?
+  videoUrl      String         @default("")
+  introVideoUrl String?
+  patternPdfUrl String?
+  durationSec   Int            @default(0)
+  viewsCount    Int            @default(0)
+  isStandalone  Boolean        @default(true)
+  seriesId      String?
+  series        Series?        @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  episodeNumber Int?
+  watchHistory  WatchHistory[]
 }
 
 model Pattern {
@@ -76,26 +88,6 @@ model Series {
   videos      Video[]
 }
 
-model Video {
-  id            String         @id @default(cuid())
-  title         String
-  description   String?
-  category      String         @default("Couture")
-  thumbnailUrl  String?
-  videoUrl      String
-  introVideoUrl String?
-  patternPdfUrl String?
-  durationSec   Int            @default(0)
-  viewsCount    Int            @default(0)
-  isStandalone  Boolean        @default(true)
-  seriesId      String?
-  series        Series?        @relation(fields: [seriesId], references: [id], onDelete: SetNull)
-  episodeNumber Int?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  watchHistory  WatchHistory[]
-}
-
 model WatchHistory {
   id              String   @id @default(cuid())
   userId          String
@@ -109,7 +101,6 @@ model WatchHistory {
 
   @@unique([userId, videoId])
 }
-
 model AnalyticsEvent {
   id        String   @id @default(cuid())
   userId    String?

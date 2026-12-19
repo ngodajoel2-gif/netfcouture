@@ -18,9 +18,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Acces refuse" }, { status: 403 });
   }
 
+  const db = prisma as any;
   const [series, videos] = await Promise.all([
-    prisma.series.findMany({ include: { _count: { select: { videos: true } } }, orderBy: { createdAt: "desc" } }),
-    prisma.video.findMany({ include: { series: true }, orderBy: { createdAt: "desc" } }),
+    db.series.findMany({ include: { _count: { select: { videos: true } } }, orderBy: { createdAt: "desc" } }),
+    db.video.findMany({ include: { series: true }, orderBy: { createdAt: "desc" } }),
   ]);
 
   return NextResponse.json({ series, videos });
@@ -32,12 +33,13 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
+  const db = prisma as any;
 
   if (body.type === "series") {
-    const series = await prisma.series.create({
+    const series = await db.series.create({
       data: {
         title: String(body.title || "").trim(),
-        description: body.description ? String(body.description) : null,
+        description: body.description ? String(body.description) : "",
         category: String(body.category || "Couture"),
         coverImage: body.coverImage ? String(body.coverImage) : null,
         introVideo: body.introVideo ? String(body.introVideo) : null,
@@ -47,10 +49,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, series });
   }
 
-  const video = await prisma.video.create({
+  const video = await db.video.create({
     data: {
       title: String(body.title || "").trim(),
-      description: body.description ? String(body.description) : null,
+      description: body.description ? String(body.description) : "",
       category: String(body.category || "Couture"),
       thumbnailUrl: body.thumbnailUrl ? String(body.thumbnailUrl) : null,
       videoUrl: String(body.videoUrl || "").trim(),
@@ -77,10 +79,11 @@ export async function DELETE(req: NextRequest) {
 
   if (!id) return NextResponse.json({ error: "id requis" }, { status: 400 });
 
+  const db = prisma as any;
   if (type === "series") {
-    await prisma.series.delete({ where: { id } });
+    await db.series.delete({ where: { id } });
   } else {
-    await prisma.video.delete({ where: { id } });
+    await db.video.delete({ where: { id } });
   }
 
   return NextResponse.json({ ok: true });

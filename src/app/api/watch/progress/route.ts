@@ -19,8 +19,9 @@ export async function POST(req: NextRequest) {
     }
 
     const completed = durationSeconds > 0 && progressSeconds / durationSeconds >= 0.9;
+    const db = prisma as any;
 
-    const entry = await prisma.watchHistory.upsert({
+    const entry = await db.watchHistory.upsert({
       where: { userId_videoId: { userId: session.userId, videoId } },
       update: { progressSeconds, durationSeconds, completed },
       create: {

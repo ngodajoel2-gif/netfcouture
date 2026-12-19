@@ -11,17 +11,20 @@ export async function GET() {
       return NextResponse.json({ recent: [], recommended: [] });
     }
 
-    const recent = await prisma.watchHistory.findMany({
+    const db = prisma as any;
+    const recent = await db.watchHistory.findMany({
       where: { userId: session.userId },
       include: { video: { include: { series: true } } },
       orderBy: { updatedAt: "desc" },
       take: 10,
     });
 
-    const categories = Array.from(new Set(recent.map((r) => r.video.category)));
-    const watchedIds = recent.map((r) => r.videoId);
+    const categories: string[] = Array.from(
+      new Set((recent as any[]).map((r) => String(r?.video?.category || "")).filter(Boolean))
+    );
+    const watchedIds: string[] = (recent as any[]).map((r) => String(r?.videoId || "")).filter(Boolean);
 
-    const recommended = await prisma.video.findMany({
+    const recommended = await db.video.findMany({
       where: {
         id: { notIn: watchedIds },
         ...(categories.length > 0 ? { category: { in: categories } } : {}),

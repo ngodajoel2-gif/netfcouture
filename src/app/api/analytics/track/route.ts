@@ -19,8 +19,9 @@ export async function POST(req: NextRequest) {
       "Inconnu";
 
     const session = await getSessionFromCookies().catch(() => null);
+    const db = prisma as any;
 
-    await prisma.analyticsEvent.create({
+    await db.analyticsEvent.create({
       data: {
         userId: session?.userId || null,
         eventType: String(body.eventType || "VISIT"),
