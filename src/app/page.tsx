@@ -186,7 +186,7 @@ export default function NetfcoutureHome() {
   }, [planModalOpen]);
   const [pendingOpenConfigurator, setPendingOpenConfigurator] = useState(false);
   const [planEmail, setPlanEmail] = useState('');
-  const [optVideos, setOptVideos] = useState(true);
+  const [optVideos, setOptVideos] = useState(false);
   const [optPatterns, setOptPatterns] = useState(false);
   const [optCommunity, setOptCommunity] = useState(false);
   const [optAdFree, setOptAdFree] = useState(false);
@@ -332,8 +332,13 @@ export default function NetfcoutureHome() {
         setTimeout(() => {
           setAuthModalOpen(false);
           setAuthNotice(null);
-          if (authMode === 'register' && loggedUser && !loggedUser.isActiveSubscriber) {
-            goToShopifyCheckout(loggedUser.email);
+          if (authMode === 'register' && loggedUser) {
+            setOptVideos(false);
+            setDonationPlatformQty(0);
+            setDonationCreatorQty(0);
+            setUsePromoGoda(false);
+            setPlanEmail((loggedUser.email || '').trim().toLowerCase());
+            setPlanModalOpen(true);
           }
         }, 650);
       }
@@ -948,9 +953,9 @@ export default function NetfcoutureHome() {
       )}
     
       {planModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-hidden flex items-center justify-center p-3 sm:p-6">
-          <div className="w-full max-w-lg bg-[#14141C] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl text-white">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3 max-h-[calc(100vh-2rem)]   flex flex-col flex flex-col w-full max-w-2xl max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-3rem)] overflow-hidden shrink-0">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-hidden">
+          <div className="w-full max-w-xl bg-[#14141C] border border-white/15 rounded-2xl p-5 shadow-2xl text-white flex flex-col max-h-[calc(100vh-2rem)] overflow-hidden">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3 shrink-0">
               <div>
                 <h2 className="text-lg font-bold">Choisir votre formule personnalisée</h2>
                 <p className="text-xs text-white/60">Abonnement mensuel via Shopify (jngoda.com)</p>
