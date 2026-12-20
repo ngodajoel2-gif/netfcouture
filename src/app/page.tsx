@@ -642,7 +642,116 @@ export default function NetfcoutureHome() {
             <form onSubmit={handleAuthSubmit} className="space-y-4">
               {authMode === 'register' && (
                 <div>
-                  
+                  <label className="block text-xs text-neutral-300 mb-1">Nom ou pseudo</label>
+                  <input
+                    type="text"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    placeholder="Ex. Atelier Claire"
+                    className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#E50914]"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs text-neutral-300 mb-1">Adresse e-mail</label>
+                <input
+                  type="email"
+                  required
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="membre@exemple.com"
+                  className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#E50914]"
+                />
+              </div>
+
+<div>
+                <label className="block text-xs text-neutral-300 mb-1">Mot de passe</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="********"
+                  className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#E50914]"
+                />
+              </div>
+
+              {authError && (
+                <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
+                  {authError}
+                </p>
+              )}
+
+              {authNotice && (
+                <p className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2">
+                  {authNotice}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full bg-[#E50914] hover:bg-[#b80710] disabled:opacity-60 text-black font-bold py-2.5 rounded-lg text-sm transition cursor-pointer"
+              >
+                {authLoading
+                  ? 'Traitement...'
+                  : authMode === 'login'
+                  ? 'Se connecter'
+                  : 'Creer le compte et payer via Shopify'}
+              </button>
+      <div className="pt-2 text-center">
+        <button
+          type="button"
+          onClick={() => {
+            setForgotMode((v) => !v);
+            setForgotMsg(null);
+          }}
+          className="text-xs text-neutral-400 hover:text-white underline cursor-pointer"
+        >
+          {forgotMode ? "Fermer la reinitialisation" : "Mot de passe oublie ?"}
+        </button>
+      </div>
+
+      {forgotMode && (
+        <div className="mt-3 p-4 rounded-xl bg-black/70 border border-white/15 space-y-3">
+          <p className="text-xs text-neutral-300">
+            Entrez votre adresse e-mail pour generer un nouveau mot de passe temporaire pret a copier.
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="email"
+              required
+              placeholder="membre@exemple.com"
+              value={forgotEmail}
+              onChange={(e) => setForgotEmail(e.target.value)}
+              className="flex-1 bg-[#141414] border border-white/15 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500"
+            />
+            <button
+              type="button"
+              onClick={handleForgotSubmit}
+              disabled={forgotLoading || !forgotEmail.trim()}
+              className="bg-[#E50914] hover:bg-[#b80710] disabled:opacity-50 text-white px-3 py-2 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              {forgotLoading ? "Generation..." : "Generer"}
+            </button>
+          </div>
+          {forgotMsg && (
+            <p className="text-xs text-neutral-300">{forgotMsg}</p>
+          )}
+          {generatedPassword && (
+            <div className="flex items-center justify-between gap-2 bg-[#141414] border border-[#E50914]/40 rounded-lg px-3 py-2">
+              <code className="text-xs font-mono text-white select-all">{generatedPassword}</code>
+              <button
+                type="button"
+                onClick={handleCopyGeneratedPassword}
+                className="bg-white text-black hover:bg-neutral-200 px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer"
+              >
+                {copiedPwd ? "Copie !" : "Copier"}
+              </button>
+            </div>
+          )}
         </div>
       )}
             </form>
