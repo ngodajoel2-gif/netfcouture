@@ -343,6 +343,7 @@ export default function NetfcoutureHome() {
                 {isSubscribed ? 'Abonne actif' : 'Profil'}
               </span>
             </button>
+              <button type="button" onClick={() => { setActiveTab('community'); document.getElementById('community-feed-section')?.scrollIntoView({ behavior: 'smooth' }); }} className={"text-sm font-semibold transition ${activeTab === 'community' ? 'text-white underline underline-offset-8 decoration-[#E50914]' : 'text-neutral-200 hover:text-white'}"}>Communauté</button>
           ) : (
             <button
               type="button"

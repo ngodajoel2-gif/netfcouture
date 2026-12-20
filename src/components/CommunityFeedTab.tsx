@@ -273,7 +273,7 @@ export default function CommunityFeedTab({
   );
 
   return (
-    <section className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+    <section id="community-feed-section" className="max-w-4xl mx-auto px-4 py-8 space-y-6">
       {/* En-tete du fil communautaire */}
       <div className="bg-[#141414] border border-white/10 rounded-2xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="space-y-1">
