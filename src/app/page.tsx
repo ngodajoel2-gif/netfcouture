@@ -454,8 +454,15 @@ export default function NetfcoutureHome() {
       <div id="community-feed-section" className="scroll-mt-24 px-4 md:px-8 pb-16 bg-[#0a0a0a]">
         <CommunityFeedTab
           isLoggedIn={Boolean(member)}
+          hasActivePlan={Boolean(isSubscribed)}
+          hasCommunityAccess={Boolean(isSubscribed)}
           currentUserName={member?.name}
-          onRequireAuth={() => setAuthMode('login')}
+          onRequireAuth={() => {
+            setAuthMode('login');
+            setAuthModalOpen(true);
+          }}
+          onUpgradePlan={() => setPlanModalOpen(true)}
+          onCreatePlan={() => setPlanModalOpen(true)}
         />
       </div>
     </main>
@@ -835,7 +842,7 @@ export default function NetfcoutureHome() {
 
               {activeTab === 'community' && (
                 <div className="space-y-8">
-                  <CommunityFeedTab isLoggedIn={Boolean(member)} currentUserName={member?.name} onRequireAuth={() => setAuthMode('login')} />
+                  <CommunityFeedTab isLoggedIn={Boolean(member)} hasActivePlan={Boolean(isSubscribed)} hasCommunityAccess={Boolean(isSubscribed)} currentUserName={member?.name} onRequireAuth={() => { setAuthMode('login'); setAuthModalOpen(true); }} onUpgradePlan={() => setPlanModalOpen(true)} onCreatePlan={() => setPlanModalOpen(true)} />
                   <CommunityGallery videoId={selectedVideo?.id || null} isLoggedIn={Boolean(member)} onRequireAuth={() => setAuthMode('login')} />
                 </div>
               )}

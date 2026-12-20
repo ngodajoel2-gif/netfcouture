@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Lock,
+  Sparkles,
   Heart,
   MessageCircle,
   Eye,
@@ -39,8 +41,12 @@ interface CommunityPost {
 
 interface CommunityFeedTabProps {
   isLoggedIn?: boolean;
+  hasActivePlan?: boolean;
+  hasCommunityAccess?: boolean;
   currentUserName?: string | null;
   onRequireAuth?: () => void;
+  onUpgradePlan?: () => void;
+  onCreatePlan?: () => void;
 }
 
 async function compressImageFile(file: File, maxSide = 1280, quality = 0.82): Promise<File> {
@@ -81,8 +87,12 @@ function formatRelativeDate(iso: string) {
 
 export default function CommunityFeedTab({
   isLoggedIn,
+  hasActivePlan = false,
+  hasCommunityAccess = false,
   currentUserName,
   onRequireAuth,
+  onUpgradePlan,
+  onCreatePlan,
 }: CommunityFeedTabProps) {
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -271,6 +281,66 @@ export default function CommunityFeedTab({
     (acc, p) => acc + (p._count?.comments ?? p.comments?.length ?? 0),
     0
   );
+
+  if (!hasCommunityAccess) {
+    return (
+      <section id="community-feed-section" className="max-w-4xl mx-auto px-4 py-12">
+        <div className="bg-[#141414] border border-white/10 rounded-2xl p-8 md:p-12 text-center space-y-5 shadow-2xl">
+          <div className="w-14 h-14 mx-auto rounded-full bg-[#E50914]/15 border border-[#E50914]/40 flex items-center justify-center">
+            <Lock className="w-7 h-7 text-[#E50914]" />
+          </div>
+
+          <div className="space-y-2 max-w-xl mx-auto">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#E50914]">
+              <Sparkles className="w-3.5 h-3.5" />
+              Espace réservé aux membres
+            </div>
+            <h2 className="text-2xl md:text-3xl font-black text-white">
+              Rejoignez la Communauté Netfcouture
+            </h2>
+            <p className="text-sm text-neutral-300 leading-relaxed">
+              {hasActivePlan
+                ? "Votre abonnement actuel n'inclut pas encore l'accès à l'espace Communauté. Ajoutez l'option Communauté à votre plan pour partager vos créations, aimer et commenter."
+                : "Cet espace est réservé aux membres abonnés. Créez votre plan en incluant la Communauté pour publier vos créations et échanger avec les autres passionnées."}
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            {hasActivePlan ? (
+              <button
+                type="button"
+                onClick={() => onUpgradePlan?.()}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-white px-6 py-3 rounded-lg text-sm font-bold transition cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                Ajouter Communauté à mon plan
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onCreatePlan?.()}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-white px-6 py-3 rounded-lg text-sm font-bold transition cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  Créer un plan avec Communauté
+                </button>
+                {!isLoggedIn && (
+                  <button
+                    type="button"
+                    onClick={() => onRequireAuth?.()}
+                    className="w-full sm:w-auto px-6 py-3 rounded-lg border border-white/25 hover:border-white text-sm font-semibold text-white transition cursor-pointer"
+                  >
+                    Se connecter / S&apos;inscrire
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="community-feed-section" className="max-w-4xl mx-auto px-4 py-8 space-y-6">
