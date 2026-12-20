@@ -90,3 +90,30 @@ body {
   transform: translateY(-1px);
   box-shadow: 0 10px 30px rgba(229, 9, 20, 0.42);
 }
+
+.netf-modal-scroll {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) rgba(255, 255, 255, 0.06);
+}
+
+.netf-modal-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+
+.netf-modal-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+}
+
+.netf-modal-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.34);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.netf-modal-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(229, 9, 20, 0.85);
+  background-clip: content-box;
+}

@@ -766,7 +766,7 @@ export default function NetfcoutureHome() {
       )}
 
       {selectedVideo && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md overflow-y-auto p-4 md:p-10">
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md overflow-y-auto p-4 md:p-10 netf-modal-scroll">
           <div className="max-w-5xl mx-auto bg-[#13131A] rounded-2xl border border-white/10 overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
               <div>
@@ -1000,7 +1000,7 @@ export default function NetfcoutureHome() {
                             <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
                 <div>
                   <div className="text-sm">Don Plateforme</div>
-<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 space-y-3 my-2">
+<div className="flex-1 min-h-0 max-h-[55vh] overflow-y-auto overscroll-contain pr-2 pr-1 space-y-3 my-2 netf-modal-scroll">
 
                   <div className="text-xs text-white/60">Montant libre (1 €/mois × quantité)</div>
                 </div>
