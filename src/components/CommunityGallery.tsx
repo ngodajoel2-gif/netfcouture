@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Heart, MessageCircle, Eye, Plus, X, Sparkles } from 'lucide-react';
+import { Heart, MessageCircle, Eye, Plus, X, Sparkles, Upload, Trash2 } from 'lucide-react';
 
 interface CommunityComment {
   id: string;
@@ -30,10 +30,36 @@ interface CommunityGalleryProps {
   onRequireAuth?: () => void;
 }
 
+async function compressImageFile(file: File, maxSide = 1200, quality = 0.82): Promise<File> {
+  if (typeof window === 'undefined') return file;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return file;
+
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close?.();
+
+  const blob: Blob | null = await new Promise((resolve) =>
+    canvas.toBlob((b) => resolve(b), 'image/jpeg', quality)
+  );
+  if (!blob) return file;
+
+  const baseName = file.name.replace(/\.[^.]+$/, '') || 'creation';
+  return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+}
+
 export default function CommunityGallery({ videoId, isLoggedIn, onRequireAuth }: CommunityGalleryProps) {
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [form, setForm] = useState({ title: '', imageUrl: '', fabricUsed: '', description: '' });
@@ -58,10 +84,47 @@ export default function CommunityGallery({ videoId, isLoggedIn, onRequireAuth }:
     fetchPosts();
   }, [videoId]);
 
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!isLoggedIn) {
+      onRequireAuth?.();
+      return;
+    }
+
+    setUploading(true);
+    setMsg(null);
+    try {
+      const prepared = await compressImageFile(file);
+      const fd = new FormData();
+      fd.append('file', prepared);
+      const res = await fetch('/api/community/upload', {
+        method: 'POST',
+        credentials: 'include',
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.imageUrl) {
+        setMsg(data?.error || 'Impossible de televerser la photo.');
+      } else {
+        setForm((prev) => ({ ...prev, imageUrl: data.imageUrl }));
+      }
+    } catch {
+      setMsg('Erreur lors de la preparation de la photo.');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  }
+
   async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
     if (!isLoggedIn) {
       onRequireAuth?.();
+      return;
+    }
+    if (!form.imageUrl) {
+      setMsg('Veuillez choisir et televerser une photo de votre creation.');
       return;
     }
     setSubmitting(true);
@@ -194,20 +257,49 @@ export default function CommunityGallery({ videoId, isLoggedIn, onRequireAuth }:
               className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm text-white placeholder-neutral-500"
             />
             <input
-              required
-              type="url"
-              placeholder="URL de la photo (https://...)"
-              value={form.imageUrl}
-              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+              placeholder="Tissu / materiel utilise (optionnel)"
+              value={form.fabricUsed}
+              onChange={(e) => setForm({ ...form, fabricUsed: e.target.value })}
               className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm text-white placeholder-neutral-500"
             />
           </div>
-          <input
-            placeholder="Tissu / materiel utilise (optionnel)"
-            value={form.fabricUsed}
-            onChange={(e) => setForm({ ...form, fabricUsed: e.target.value })}
-            className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm text-white placeholder-neutral-500"
-          />
+
+          <div className="space-y-2">
+            {form.imageUrl ? (
+              <div className="relative inline-block">
+                <img
+                  src={form.imageUrl}
+                  alt="Apercu de la creation"
+                  className="h-44 w-auto rounded-lg object-cover border border-white/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, imageUrl: '' }))}
+                  className="absolute top-2 right-2 bg-black/80 hover:bg-[#E50914] text-white p-1.5 rounded-md transition"
+                  title="Retirer la photo"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-white/25 hover:border-[#E50914] bg-black/60 rounded-xl p-6 cursor-pointer transition">
+                <Upload className="w-6 h-6 text-[#E50914]" />
+                <span className="text-sm font-semibold text-white">
+                  {uploading ? 'Envoi de la photo...' : 'Choisir une photo depuis votre appareil'}
+                </span>
+                <span className="text-xs text-neutral-400">JPG, PNG ou WebP · Compression automatique</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  onChange={handleFileSelect}
+                  disabled={uploading}
+                  className="hidden"
+                />
+              </label>
+            )}
+          </div>
+
           <textarea
             rows={2}
             placeholder="Racontez votre realisation ou astuce couture..."
@@ -217,7 +309,7 @@ export default function CommunityGallery({ videoId, isLoggedIn, onRequireAuth }:
           />
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || uploading || !form.imageUrl}
             className="bg-[#E50914] hover:bg-[#b80710] disabled:opacity-50 text-white px-5 py-2 rounded-md text-xs font-bold transition"
           >
             {submitting ? 'Publication...' : 'Publier dans la galerie'}
