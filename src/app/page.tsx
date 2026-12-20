@@ -123,14 +123,7 @@ const FALLBACK_CATALOG: VideoItem[] = [
 export default function NetfcoutureHome() {
   const [catalog, setCatalog] = useState<VideoItem[]>(FALLBACK_CATALOG);
   const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
-  const [activeTab, setActiveTab] = 
-    param($m)
-    if ($m.Value -notmatch 'community') {
-      $m.Value -replace ">\('", " | 'community'>('"
-    } else {
-      $m.Value
-    }
-  ;
+  const [activeTab, setActiveTab] = useState<'patterns' | 'supplies' | 'community'>('patterns');
   const [loopMode, setLoopMode] = useState(false);
 
   const [member, setMember] = useState<MemberUser | null>(null);
@@ -150,14 +143,7 @@ export default function NetfcoutureHome() {
   const [copiedPromo, setCopiedPromo] = useState(false);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = 
-    param($m)
-    if ($m.Value -notmatch 'community') {
-      $m.Value -replace ">\('", " | 'community'>('"
-    } else {
-      $m.Value
-    }
-  ;
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [nameInput, setNameInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
