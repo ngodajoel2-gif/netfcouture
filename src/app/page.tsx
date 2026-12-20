@@ -449,7 +449,16 @@ export default function NetfcoutureHome() {
             ))}
           </div>
         </section>
-      </main>
+      
+      {/* Fil communautaire principal sur l'accueil */}
+      <div id="community-feed-section" className="scroll-mt-24 px-4 md:px-8 pb-16 bg-[#0a0a0a]">
+        <CommunityFeedTab
+          isLoggedIn={Boolean(member)}
+          currentUserName={member?.name}
+          onRequireAuth={() => setAuthMode('login')}
+        />
+      </div>
+    </main>
 
       {profileOpen && member && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
