@@ -825,9 +825,10 @@ export default function NetfcoutureHome() {
               )}
 
               {activeTab === 'community' && (
-                <CommunityFeedTab isLoggedIn={Boolean(member)} currentUserName={member?.name} onRequireAuth={() => setAuthMode('login')} />
-              )} && (
-                <CommunityGallery videoId={selectedVideo?.id || null} isLoggedIn={Boolean(member)} onRequireAuth={() => setAuthMode('login')} />
+                <div className="space-y-8">
+                  <CommunityFeedTab isLoggedIn={Boolean(member)} currentUserName={member?.name} onRequireAuth={() => setAuthMode('login')} />
+                  <CommunityGallery videoId={selectedVideo?.id || null} isLoggedIn={Boolean(member)} onRequireAuth={() => setAuthMode('login')} />
+                </div>
               )}
             </div>
           </div>
@@ -978,5 +979,4 @@ export default function NetfcoutureHome() {
       )}</div>
   );
 }
-
 
