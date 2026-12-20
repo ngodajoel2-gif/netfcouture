@@ -178,6 +178,12 @@ export default function NetfcoutureHome() {
   const [syncingStatus, setSyncingStatus] = useState(false);
   const [checkoutBanner, setCheckoutBanner] = useState<string | null>(null);
   const [planModalOpen, setPlanModalOpen] = useState(false);
+  useEffect(() => {
+    if (!planModalOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [planModalOpen]);
   const [pendingOpenConfigurator, setPendingOpenConfigurator] = useState(false);
   const [planEmail, setPlanEmail] = useState('');
   const [optVideos, setOptVideos] = useState(true);
@@ -942,9 +948,9 @@ export default function NetfcoutureHome() {
       )}
     
       {planModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-hidden flex items-center justify-center p-3 sm:p-6">
           <div className="w-full max-w-lg bg-[#14141C] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl text-white">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3 max-h-[calc(100vh-2rem)] overflow-y-auto overscroll-contain flex flex-col">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3 max-h-[calc(100vh-2rem)]   flex flex-col flex flex-col w-full max-w-2xl max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-3rem)] overflow-hidden shrink-0">
               <div>
                 <h2 className="text-lg font-bold">Choisir votre formule personnalisée</h2>
                 <p className="text-xs text-white/60">Abonnement mensuel via Shopify (jngoda.com)</p>
@@ -994,6 +1000,8 @@ export default function NetfcoutureHome() {
                             <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
                 <div>
                   <div className="text-sm">Don Plateforme</div>
+<div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 space-y-3 my-2">
+
                   <div className="text-xs text-white/60">Montant libre (1 €/mois × quantité)</div>
                 </div>
                 <input
@@ -1050,7 +1058,9 @@ export default function NetfcoutureHome() {
               />
             </div>
 
-            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm sticky bottom-0 z-20 bg-[#141418]/95 backdrop-blur-md pt-3 pb-1 border-t border-white/10">
+            
+</div>
+<div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm  bg-[#141418]/95 backdrop-blur-md pt-3 pb-1 border-t border-white/10 shrink-0 border-t border-white/10 pt-3">
               <span className="text-white/75 font-medium">Total estimé / mois</span>
               <span className="text-[#E50914] font-bold text-base">
                 {(
