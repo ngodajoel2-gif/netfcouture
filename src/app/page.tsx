@@ -412,7 +412,7 @@ export default function NetfcoutureHome() {
             className="flex items-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-black font-bold px-5 py-2.5 rounded-full text-sm transition cursor-pointer"
           >
             <ShoppingBag className="w-4 h-4" />
-            S abonner via Shopify
+            Débloquer l'accès
           </button>
         </div>
       </header>
@@ -531,6 +531,87 @@ export default function NetfcoutureHome() {
         </section>
       
       {/* Fil communautaire principal sur l'accueil */}
+
+      <section id="offres-section" className="scroll-mt-24 max-w-6xl mx-auto px-6 py-16">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#E50914]">Offres &amp; Privilèges</p>
+            <h2 className="text-2xl md:text-4xl font-black text-white tracking-tight mt-1">
+              Choisissez votre niveau d&apos;atelier
+            </h2>
+          </div>
+          <p className="text-sm text-neutral-400 max-w-md">
+            Accès immédiat aux formations HD, patrons PDF calibrés et échanges privés. Ajustable ou annulable à tout moment.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          <div className="rounded-2xl bg-[#121212] border border-white/10 p-7 flex flex-col justify-between netf-card-hover">
+            <div className="space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Essentiel</p>
+              <h3 className="text-xl font-bold text-white">Studio Découverte</h3>
+              <p className="text-xs text-neutral-400">Idéal pour maîtriser les bases, les finitions propres et vos premiers patrons.</p>
+              <ul className="space-y-2.5 text-sm text-neutral-200 pt-2 border-t border-white/10">
+                <li>• Catalogue formations en HD</li>
+                <li>• Sélection de patrons PDF A4</li>
+                <li>• Lecture multi-écrans</li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPlanModalOpen(true)}
+              className="mt-8 w-full py-3 rounded-xl border border-white/20 hover:border-white/50 text-white text-sm font-bold transition cursor-pointer"
+            >
+              Commencer l&apos;atelier
+            </button>
+          </div>
+
+          <div className="rounded-2xl netf-vip-border p-8 flex flex-col justify-between relative">
+            <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#E50914] text-white text-[11px] font-black uppercase tracking-wider px-4 py-1 rounded-full shadow-lg">
+              Le plus choisi
+            </span>
+            <div className="space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#ff5a62]">Expérience complète</p>
+              <h3 className="text-2xl font-black text-white">Maison VIP</h3>
+              <p className="text-xs text-neutral-300">Tout l&apos;univers Netfcouture, la communauté privée et les concours mensuels.</p>
+              <ul className="space-y-2.5 text-sm text-white pt-2 border-t border-white/15">
+                <li>• Accès illimité 4K &amp; émissions exclusives</li>
+                <li>• Tous les patrons PDF A4 &amp; A0 inclus</li>
+                <li>• Fil &amp; galerie Communauté débloqués</li>
+                <li>• Priorité sur les nouvelles coupes</li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPlanModalOpen(true)}
+              className="mt-8 w-full py-3.5 rounded-xl bg-gradient-to-r from-[#E50914] via-[#ff242e] to-[#b80710] text-white text-sm font-black netf-btn-shine cursor-pointer"
+            >
+              Activer Maison VIP
+            </button>
+          </div>
+
+          <div className="rounded-2xl bg-[#121212] border border-white/10 p-7 flex flex-col justify-between netf-card-hover">
+            <div className="space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Sur-mesure</p>
+              <h3 className="text-xl font-bold text-white">Créateur Pro</h3>
+              <p className="text-xs text-neutral-400">Pour celles et ceux qui veulent composer leur propre formule d&apos;atelier.</p>
+              <ul className="space-y-2.5 text-sm text-neutral-200 pt-2 border-t border-white/10">
+                <li>• Option Communauté à la carte</li>
+                <li>• Téléchargements illimités</li>
+                <li>• Suivi de progression détaillé</li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPlanModalOpen(true)}
+              className="mt-8 w-full py-3 rounded-xl border border-white/20 hover:border-white/50 text-white text-sm font-bold transition cursor-pointer"
+            >
+              Composer mon offre
+            </button>
+          </div>
+        </div>
+      </section>
+
       <div id="community-feed-section" className="scroll-mt-24 px-4 md:px-8 pb-16 bg-[#0a0a0a]">
         <CommunityFeedTab
           isLoggedIn={Boolean(member)}
@@ -602,7 +683,7 @@ export default function NetfcoutureHome() {
                 className="flex-1 flex items-center justify-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-black font-bold py-2.5 px-4 rounded-lg text-sm transition cursor-pointer"
               >
                 <CreditCard className="w-4 h-4" />
-                {isSubscribed ? 'Renouveler via Shopify' : 'Payer l abonnement Shopify'}
+                {isSubscribed ? 'Renouveler' : 'Payer l abonnement Shopify'}
               </button>
 
               <button
@@ -732,7 +813,7 @@ export default function NetfcoutureHome() {
                   ? 'Traitement...'
                   : authMode === 'login'
                   ? 'Se connecter'
-                  : 'Creer le compte et payer via Shopify'}
+                  : 'Creer le compte et payer'}
               </button>
       <div className="pt-2 text-center">
         <button
@@ -836,7 +917,7 @@ export default function NetfcoutureHome() {
                   <Lock className="w-10 h-10 text-[#E50914] mx-auto" />
                   <h3 className="text-lg font-bold">Contenu reserve aux abonnes actifs</h3>
                   <p className="text-xs text-neutral-300">
-                    Activez votre abonnement via Shopify pour visionner la video et telecharger les patrons PDF.
+                    Activez votre abonnement pour visionner la video et telecharger les patrons PDF.
                   </p>
                   <div className="flex flex-wrap justify-center gap-3">
                     {!member && (
@@ -857,7 +938,7 @@ export default function NetfcoutureHome() {
                       onClick={() => openPlanConfigurator()}
                       className="px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#b80710] text-black text-xs font-bold cursor-pointer"
                     >
-                      S abonner via Shopify
+                      Débloquer l'accès
                     </button>
                   </div>
                 </div>
@@ -980,7 +1061,7 @@ export default function NetfcoutureHome() {
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
                 <h2 className="text-lg font-bold">Choisir votre formule personnalisée</h2>
-                <p className="text-xs text-white/60">Abonnement mensuel via Shopify (jngoda.com)</p>
+                <p className="text-xs text-white/60">Accès mensuel instantané · Sans engagement</p>
               </div>
               <button
                 type="button"
