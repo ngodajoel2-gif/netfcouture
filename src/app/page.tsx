@@ -1,5 +1,5 @@
-import CommunityGallery from '@/components/CommunityGallery';
 'use client';
+import CommunityGallery from '@/components/CommunityGallery';
 import { FloatingPlanBar } from '@/components/FloatingPlanBar';
 import { LockedFeatureCard } from '@/components/LockedFeatureCard';
 
@@ -823,7 +823,7 @@ export default function NetfcoutureHome() {
               )}
 
               {activeTab === 'community' && (
-                <CommunityGallery videoId={selectedVideo?.id || null} isLoggedIn={Boolean(member)} onRequireAuth={() => setAuthOpen(true)} />
+                <CommunityGallery videoId={selectedVideo?.id || null} isLoggedIn={Boolean(member)} onRequireAuth={() => setAuthMode('login')} />
               )}
             </div>
           </div>
