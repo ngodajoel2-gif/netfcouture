@@ -122,6 +122,53 @@ const FALLBACK_CATALOG: VideoItem[] = [
 
 export default function NetfcoutureHome() {
   const [catalog, setCatalog] = useState<VideoItem[]>(FALLBACK_CATALOG);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotMsg, setForgotMsg] = useState<string | null>(null);
+  const [generatedPassword, setGeneratedPassword] = useState<string | null>(null);
+  const [copiedPwd, setCopiedPwd] = useState(false);
+
+  async function handleForgotSubmit() {
+    if (!forgotEmail.trim()) return;
+    setForgotLoading(true);
+    setForgotMsg(null);
+    setGeneratedPassword(null);
+    setCopiedPwd(false);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: forgotEmail.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setForgotMsg(data.error || "Impossible de reinitialiser le mot de passe.");
+      } else {
+        const pwd = data.tempPassword || data.temporaryPassword || data.newPassword || data.password || null;
+        if (pwd) {
+          setGeneratedPassword(String(pwd));
+          setForgotMsg("Nouveau mot de passe temporaire genere. Copiez-le ci-dessous.");
+        } else {
+          setForgotMsg(data.message || "Demande envoyee. Verifiez votre e-mail ou votre tableau admin.");
+        }
+      }
+    } catch {
+      setForgotMsg("Erreur reseau. Reessayez.");
+    } finally {
+      setForgotLoading(false);
+    }
+  }
+
+  async function handleCopyGeneratedPassword() {
+    if (!generatedPassword) return;
+    try {
+      await navigator.clipboard.writeText(generatedPassword);
+      setCopiedPwd(true);
+      setTimeout(() => setCopiedPwd(false), 2000);
+    } catch {}
+  }
+
   const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
   const [activeTab, setActiveTab] = useState<'patterns' | 'supplies' | 'community'>('patterns');
   const [loopMode, setLoopMode] = useState(false);
@@ -624,7 +671,7 @@ export default function NetfcoutureHome() {
                     <input type="checkbox" checked={usePromoGoda} onChange={(e) => setUsePromoGoda(e.target.checked)} className="accent-[#E50914] w-4 h-4" />
                     <span>Code promo <strong>GODA</strong> (2 mois offerts)</span>
                   </span>
-                  <span className="text-xs font-bold text-emerald-300">-100% x2</span>
+
                 </label>
                 {usePromoGoda && (
                   <div className="flex items-center justify-between gap-2 pt-1 text-xs text-neutral-300">
@@ -672,6 +719,59 @@ export default function NetfcoutureHome() {
                   ? 'Se connecter'
                   : 'Creer le compte et payer via Shopify'}
               </button>
+      <div className="pt-2 text-center">
+        <button
+          type="button"
+          onClick={() => {
+            setForgotMode((v) => !v);
+            setForgotMsg(null);
+          }}
+          className="text-xs text-neutral-400 hover:text-white underline cursor-pointer"
+        >
+          {forgotMode ? "Fermer la reinitialisation" : "Mot de passe oublie ?"}
+        </button>
+      </div>
+
+      {forgotMode && (
+        <div className="mt-3 p-4 rounded-xl bg-black/70 border border-white/15 space-y-3">
+          <p className="text-xs text-neutral-300">
+            Entrez votre adresse e-mail pour generer un nouveau mot de passe temporaire pret a copier.
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="email"
+              required
+              placeholder="membre@exemple.com"
+              value={forgotEmail}
+              onChange={(e) => setForgotEmail(e.target.value)}
+              className="flex-1 bg-[#141414] border border-white/15 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500"
+            />
+            <button
+              type="button"
+              onClick={handleForgotSubmit}
+              disabled={forgotLoading || !forgotEmail.trim()}
+              className="bg-[#E50914] hover:bg-[#b80710] disabled:opacity-50 text-white px-3 py-2 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              {forgotLoading ? "Generation..." : "Generer"}
+            </button>
+          </div>
+          {forgotMsg && (
+            <p className="text-xs text-neutral-300">{forgotMsg}</p>
+          )}
+          {generatedPassword && (
+            <div className="flex items-center justify-between gap-2 bg-[#141414] border border-[#E50914]/40 rounded-lg px-3 py-2">
+              <code className="text-xs font-mono text-white select-all">{generatedPassword}</code>
+              <button
+                type="button"
+                onClick={handleCopyGeneratedPassword}
+                className="bg-white text-black hover:bg-neutral-200 px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer"
+              >
+                {copiedPwd ? "Copie !" : "Copier"}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
             </form>
           </div>
         </div>
