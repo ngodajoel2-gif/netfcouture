@@ -835,7 +835,7 @@ export default function NetfcoutureHome() {
       {planModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-lg bg-[#14141C] border border-white/15 rounded-2xl p-6 space-y-5 shadow-2xl text-white">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3 max-h-[calc(100vh-2rem)] overflow-y-auto overscroll-contain flex flex-col">
               <div>
                 <h2 className="text-lg font-bold">Choisir votre formule personnalisée</h2>
                 <p className="text-xs text-white/60">Abonnement mensuel via Shopify (jngoda.com)</p>
@@ -941,7 +941,7 @@ export default function NetfcoutureHome() {
               />
             </div>
 
-            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm">
+            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm sticky bottom-0 z-20 bg-[#141418]/95 backdrop-blur-md pt-3 pb-1 border-t border-white/10">
               <span className="text-white/75 font-medium">Total estimé / mois</span>
               <span className="text-[#E50914] font-bold text-base">
                 {(
