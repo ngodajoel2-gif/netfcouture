@@ -843,7 +843,15 @@ export default function NetfcoutureHome() {
               {activeTab === 'community' && (
                 <div className="space-y-8">
                   <CommunityFeedTab isLoggedIn={Boolean(member)} hasActivePlan={Boolean(isSubscribed)} hasCommunityAccess={Boolean(isSubscribed)} currentUserName={member?.name} onRequireAuth={() => { setAuthMode('login'); setAuthModalOpen(true); }} onUpgradePlan={() => setPlanModalOpen(true)} onCreatePlan={() => setPlanModalOpen(true)} />
-                  <CommunityGallery videoId={selectedVideo?.id || null} isLoggedIn={Boolean(member)} onRequireAuth={() => setAuthMode('login')} />
+                  <CommunityGallery
+                    videoId={selectedVideo?.id || null}
+                    isLoggedIn={Boolean(member)}
+                    hasActivePlan={Boolean(isSubscribed)}
+                    hasCommunityAccess={Boolean(isSubscribed)}
+                    onRequireAuth={() => { setAuthMode('login'); setAuthModalOpen(true); }}
+                    onUpgradePlan={() => setPlanModalOpen(true)}
+                    onCreatePlan={() => setPlanModalOpen(true)}
+                  />
                 </div>
               )}
             </div>

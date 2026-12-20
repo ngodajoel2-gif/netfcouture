@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Heart, MessageCircle, Eye, Plus, X, Sparkles, Upload, Trash2 } from 'lucide-react';
+import {
+  Lock,
+  Sparkles, Heart, MessageCircle, Eye, Plus, X, Upload, Trash2 } from 'lucide-react';
 
 interface CommunityComment {
   id: string;
@@ -25,9 +27,13 @@ interface CommunityPost {
 }
 
 interface CommunityGalleryProps {
-  videoId?: string | null;
+  videoId: string | null;
   isLoggedIn?: boolean;
+  hasActivePlan?: boolean;
+  hasCommunityAccess?: boolean;
   onRequireAuth?: () => void;
+  onUpgradePlan?: () => void;
+  onCreatePlan?: () => void;
 }
 
 async function compressImageFile(file: File, maxSide = 1200, quality = 0.82): Promise<File> {
@@ -55,7 +61,15 @@ async function compressImageFile(file: File, maxSide = 1200, quality = 0.82): Pr
   return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
 }
 
-export default function CommunityGallery({ videoId, isLoggedIn, onRequireAuth }: CommunityGalleryProps) {
+export default function CommunityGallery({
+  videoId,
+  isLoggedIn,
+  hasActivePlan = false,
+  hasCommunityAccess = false,
+  onRequireAuth,
+  onUpgradePlan,
+  onCreatePlan,
+}: CommunityGalleryProps) {
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -85,6 +99,7 @@ export default function CommunityGallery({ videoId, isLoggedIn, onRequireAuth }:
   }, [videoId]);
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    if (!hasCommunityAccess) { if (!isLoggedIn) onRequireAuth?.(); else if (hasActivePlan) onUpgradePlan?.(); else onCreatePlan?.(); return; }
     const file = e.target.files?.[0];
     if (!file) return;
     if (!isLoggedIn) {
@@ -118,6 +133,7 @@ export default function CommunityGallery({ videoId, isLoggedIn, onRequireAuth }:
   }
 
   async function handlePublish(e: React.FormEvent) {
+    if (!hasCommunityAccess) { if (!isLoggedIn) onRequireAuth?.(); else if (hasActivePlan) onUpgradePlan?.(); else onCreatePlan?.(); return; }
     e.preventDefault();
     if (!isLoggedIn) {
       onRequireAuth?.();
@@ -247,7 +263,8 @@ export default function CommunityGallery({ videoId, isLoggedIn, onRequireAuth }:
       )}
 
       {showForm && (
-        <form onSubmit={handlePublish} className="bg-[#141414] border border-white/10 rounded-xl p-4 space-y-3">
+        hasCommunityAccess ? (
+          <form onSubmit={handlePublish} className="bg-[#141414] border border-white/10 rounded-xl p-4 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <input
               required
@@ -315,6 +332,40 @@ export default function CommunityGallery({ videoId, isLoggedIn, onRequireAuth }:
             {submitting ? 'Publication...' : 'Publier dans la galerie'}
           </button>
         </form>
+        ) : (
+            <div className="bg-black/70 border border-white/15 rounded-xl p-6 text-center space-y-4">
+              <div className="w-11 h-11 mx-auto rounded-full bg-[#E50914]/15 border border-[#E50914]/40 flex items-center justify-center">
+                <Lock className="w-5 h-5 text-[#E50914]" />
+              </div>
+              <div className="space-y-1 max-w-lg mx-auto">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#E50914]">Publication reservee</p>
+                <h4 className="text-lg font-bold text-white">Option Communaute requise</h4>
+                <p className="text-xs text-neutral-300">
+                  {hasActivePlan
+                    ? "Votre abonnement actuel n'inclut pas l'option Communaute. Ajoutez-la a votre plan pour publier vos creations."
+                    : "Seuls les membres avec un plan incluant la Communaute peuvent importer et publier des creations."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {hasActivePlan ? (
+                  <button type="button" onClick={() => onUpgradePlan?.()} className="inline-flex items-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer">
+                    <Sparkles className="w-4 h-4" /> Ajouter Communaute a mon plan
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => onCreatePlan?.()} className="inline-flex items-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-white px-5 py-2.5 rounded-lg text-xs font-bold cursor-pointer">
+                      <Sparkles className="w-4 h-4" /> Creer un plan avec Communaute
+                    </button>
+                    {!isLoggedIn && (
+                      <button type="button" onClick={() => onRequireAuth?.()} className="px-4 py-2.5 rounded-lg border border-white/25 text-xs font-semibold text-white cursor-pointer">
+                        Se connecter / S'inscrire
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+        )
       )}
 
       {loading ? (
