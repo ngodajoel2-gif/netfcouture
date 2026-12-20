@@ -997,35 +997,35 @@ export default function NetfcoutureHome() {
                 <span className="text-[#E50914] font-semibold">+3 €/mois</span>
               </label>
 
-                            <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+              <div className="flex items-center justify-between gap-4 rounded-xl bg-[#141418] border border-white/10 px-4 py-3.5">
                 <div>
-                  <div className="text-sm">Don Plateforme</div>
-<div className="flex-1 min-h-0 max-h-[55vh] overflow-y-auto overscroll-contain pr-2 pr-1 space-y-3 my-2 netf-modal-scroll">
-
-                  <div className="text-xs text-white/60">Montant libre (1 €/mois × quantité)</div>
+                  <p className="text-sm font-semibold text-white">Don Plateforme</p>
+                  <p className="text-xs text-neutral-400">Montant libre (1 €/mois × quantité)</p>
                 </div>
                 <input
                   type="number"
                   min={0}
                   max={500}
                   value={donationPlatformQty}
-                  onChange={(e) => setDonationPlatformQty(Math.max(0, Math.min(500, Math.floor(Number(e.target.value) || 0))))}
-                  className="w-24 bg-black/50 border border-white/20 rounded-lg px-2.5 py-1 text-right text-sm"
+                  onChange={(e) => setDonationPlatformQty(Math.max(0, Math.min(500, Number(e.target.value) || 0)))}
+                  className="w-24 shrink-0 bg-[#0E0E14] border border-white/15 rounded-lg px-3 py-2 text-sm text-white text-right"
                 />
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-sm">Don créateur·trice (1 €/mois × quantité)</span>
+              <div className="flex items-center justify-between gap-4 rounded-xl bg-[#141418] border border-white/10 px-4 py-3.5">
+                <div>
+                  <p className="text-sm font-semibold text-white">Don créateur-trice</p>
+                  <p className="text-xs text-neutral-400">1 €/mois × quantité</p>
+                </div>
                 <input
                   type="number"
                   min={0}
                   max={500}
                   value={donationCreatorQty}
-                  onChange={(e) => setDonationCreatorQty(Math.max(0, Math.min(500, Math.floor(Number(e.target.value) || 0))))}
-                  className="w-20 bg-black/50 border border-white/20 rounded-lg px-2.5 py-1 text-right text-sm"
+                  onChange={(e) => setDonationCreatorQty(Math.max(0, Math.min(500, Number(e.target.value) || 0)))}
+                  className="w-24 shrink-0 bg-[#0E0E14] border border-white/15 rounded-lg px-3 py-2 text-sm text-white text-right"
                 />
               </div>
-            </div>
 
             <div className="p-3 rounded-xl bg-[#E50914]/10 border border-[#E50914]/30 flex items-center justify-between gap-3">
               <label className="flex items-center gap-2 text-xs font-semibold text-amber-200 cursor-pointer">
