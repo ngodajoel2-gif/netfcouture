@@ -351,7 +351,7 @@ export default function NetfcoutureHome() {
 
   return (
     <div className="min-h-screen bg-[#0B0B0F] text-white font-sans">
-      <header className="fixed top-0 z-50 w-full flex flex-wrap items-center justify-between gap-3 px-6 md:px-8 py-4 bg-gradient-to-b from-black/95 to-transparent backdrop-blur-sm backdrop-blur-xl bg-black/55 border-b border-white/10 transition-all duration-300">
+      <header className="fixed top-0 z-50 w-full flex flex-wrap items-center justify-between gap-3 px-6 md:px-8 py-4 bg-gradient-to-b from-black/95 to-transparent backdrop-blur-sm">
         <div className="flex items-center gap-2 text-2xl font-black tracking-widest">
           <Scissors className="text-[#E50914] w-7 h-7" />
           <span>
@@ -412,7 +412,7 @@ export default function NetfcoutureHome() {
             className="flex items-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-black font-bold px-5 py-2.5 rounded-full text-sm transition cursor-pointer"
           >
             <ShoppingBag className="w-4 h-4" />
-            Débloquer l'accès
+            S abonner via Shopify
           </button>
         </div>
       </header>
@@ -439,7 +439,7 @@ export default function NetfcoutureHome() {
           <span className="inline-flex items-center gap-2 bg-[#E50914]/20 text-[#E50914] border border-[#E50914]/40 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" /> Original NETFCOUTURE
           </span>
-          <h1 className="text-5xl md:text-6xl font-extrabold leading-tight netf-fade-up tracking-tight drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
+          <h1 className="text-5xl md:text-6xl font-extrabold leading-tight">
             {featured.title}
           </h1>
           <p className="text-neutral-300 text-lg">{featured.description}</p>
@@ -454,39 +454,6 @@ export default function NetfcoutureHome() {
             >
               <Play className="w-5 h-5 fill-black" /> Regarder et Telecharger le patron
             </button>
-          <div className="netf-fade-up-delay mt-5 flex flex-wrap items-center gap-3 text-xs font-medium text-neutral-200/90">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E50914]" /> 4K Ultra HD
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
-              6 etapes guidees
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
-              Patrons PDF A4 / A0 inclus
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
-              Acces immediat
-            </span>
-          </div>
-
-          <div className="netf-fade-up-delay mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl">
-            <div className="rounded-xl bg-black/50 backdrop-blur-md border border-white/10 px-4 py-3">
-              <p className="text-lg font-black text-white">+100h</p>
-              <p className="text-[11px] text-neutral-300">Formations filmées en HD</p>
-            </div>
-            <div className="rounded-xl bg-black/50 backdrop-blur-md border border-white/10 px-4 py-3">
-              <p className="text-lg font-black text-white">PDF</p>
-              <p className="text-[11px] text-neutral-300">Patrons prêts à imprimer</p>
-            </div>
-            <div className="rounded-xl bg-black/50 backdrop-blur-md border border-white/10 px-4 py-3">
-              <p className="text-lg font-black text-white">VIP</p>
-              <p className="text-[11px] text-neutral-300">Communauté & concours</p>
-            </div>
-            <div className="rounded-xl bg-black/50 backdrop-blur-md border border-white/10 px-4 py-3">
-              <p className="text-lg font-black text-[#E50914]">0%</p>
-              <p className="text-[11px] text-neutral-300">Engagement long terme</p>
-            </div>
-          </div>
           </div>
         </div>
       </section>
@@ -531,87 +498,6 @@ export default function NetfcoutureHome() {
         </section>
       
       {/* Fil communautaire principal sur l'accueil */}
-
-      <section id="offres-section" className="scroll-mt-24 max-w-6xl mx-auto px-6 py-16">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#E50914]">Offres &amp; Privilèges</p>
-            <h2 className="text-2xl md:text-4xl font-black text-white tracking-tight mt-1">
-              Choisissez votre niveau d&apos;atelier
-            </h2>
-          </div>
-          <p className="text-sm text-neutral-400 max-w-md">
-            Accès immédiat aux formations HD, patrons PDF calibrés et échanges privés. Ajustable ou annulable à tout moment.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-          <div className="rounded-2xl bg-[#121212] border border-white/10 p-7 flex flex-col justify-between netf-card-hover">
-            <div className="space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Essentiel</p>
-              <h3 className="text-xl font-bold text-white">Studio Découverte</h3>
-              <p className="text-xs text-neutral-400">Idéal pour maîtriser les bases, les finitions propres et vos premiers patrons.</p>
-              <ul className="space-y-2.5 text-sm text-neutral-200 pt-2 border-t border-white/10">
-                <li>• Catalogue formations en HD</li>
-                <li>• Sélection de patrons PDF A4</li>
-                <li>• Lecture multi-écrans</li>
-              </ul>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPlanModalOpen(true)}
-              className="mt-8 w-full py-3 rounded-xl border border-white/20 hover:border-white/50 text-white text-sm font-bold transition cursor-pointer"
-            >
-              Commencer l&apos;atelier
-            </button>
-          </div>
-
-          <div className="rounded-2xl netf-vip-border p-8 flex flex-col justify-between relative">
-            <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#E50914] text-white text-[11px] font-black uppercase tracking-wider px-4 py-1 rounded-full shadow-lg">
-              Le plus choisi
-            </span>
-            <div className="space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#ff5a62]">Expérience complète</p>
-              <h3 className="text-2xl font-black text-white">Maison VIP</h3>
-              <p className="text-xs text-neutral-300">Tout l&apos;univers Netfcouture, la communauté privée et les concours mensuels.</p>
-              <ul className="space-y-2.5 text-sm text-white pt-2 border-t border-white/15">
-                <li>• Accès illimité 4K &amp; émissions exclusives</li>
-                <li>• Tous les patrons PDF A4 &amp; A0 inclus</li>
-                <li>• Fil &amp; galerie Communauté débloqués</li>
-                <li>• Priorité sur les nouvelles coupes</li>
-              </ul>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPlanModalOpen(true)}
-              className="mt-8 w-full py-3.5 rounded-xl bg-gradient-to-r from-[#E50914] via-[#ff242e] to-[#b80710] text-white text-sm font-black netf-btn-shine cursor-pointer"
-            >
-              Activer Maison VIP
-            </button>
-          </div>
-
-          <div className="rounded-2xl bg-[#121212] border border-white/10 p-7 flex flex-col justify-between netf-card-hover">
-            <div className="space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Sur-mesure</p>
-              <h3 className="text-xl font-bold text-white">Créateur Pro</h3>
-              <p className="text-xs text-neutral-400">Pour celles et ceux qui veulent composer leur propre formule d&apos;atelier.</p>
-              <ul className="space-y-2.5 text-sm text-neutral-200 pt-2 border-t border-white/10">
-                <li>• Option Communauté à la carte</li>
-                <li>• Téléchargements illimités</li>
-                <li>• Suivi de progression détaillé</li>
-              </ul>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPlanModalOpen(true)}
-              className="mt-8 w-full py-3 rounded-xl border border-white/20 hover:border-white/50 text-white text-sm font-bold transition cursor-pointer"
-            >
-              Composer mon offre
-            </button>
-          </div>
-        </div>
-      </section>
-
       <div id="community-feed-section" className="scroll-mt-24 px-4 md:px-8 pb-16 bg-[#0a0a0a]">
         <CommunityFeedTab
           isLoggedIn={Boolean(member)}
@@ -683,7 +569,7 @@ export default function NetfcoutureHome() {
                 className="flex-1 flex items-center justify-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-black font-bold py-2.5 px-4 rounded-lg text-sm transition cursor-pointer"
               >
                 <CreditCard className="w-4 h-4" />
-                {isSubscribed ? 'Renouveler' : 'Payer l abonnement Shopify'}
+                {isSubscribed ? 'Renouveler via Shopify' : 'Payer l abonnement Shopify'}
               </button>
 
               <button
@@ -756,116 +642,7 @@ export default function NetfcoutureHome() {
             <form onSubmit={handleAuthSubmit} className="space-y-4">
               {authMode === 'register' && (
                 <div>
-                  <label className="block text-xs text-neutral-300 mb-1">Nom ou pseudo</label>
-                  <input
-                    type="text"
-                    value={nameInput}
-                    onChange={(e) => setNameInput(e.target.value)}
-                    placeholder="Ex. Atelier Claire"
-                    className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#E50914]"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs text-neutral-300 mb-1">Adresse e-mail</label>
-                <input
-                  type="email"
-                  required
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="membre@exemple.com"
-                  className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#E50914]"
-                />
-              </div>
-
-<div>
-                <label className="block text-xs text-neutral-300 mb-1">Mot de passe</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="********"
-                  className="w-full bg-[#0E0E14] border border-white/15 rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#E50914]"
-                />
-              </div>
-
-              {authError && (
-                <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
-                  {authError}
-                </p>
-              )}
-
-              {authNotice && (
-                <p className="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2">
-                  {authNotice}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={authLoading}
-                className="w-full bg-[#E50914] hover:bg-[#b80710] disabled:opacity-60 text-black font-bold py-2.5 rounded-lg text-sm transition cursor-pointer"
-              >
-                {authLoading
-                  ? 'Traitement...'
-                  : authMode === 'login'
-                  ? 'Se connecter'
-                  : 'Creer le compte et payer'}
-              </button>
-      <div className="pt-2 text-center">
-        <button
-          type="button"
-          onClick={() => {
-            setForgotMode((v) => !v);
-            setForgotMsg(null);
-          }}
-          className="text-xs text-neutral-400 hover:text-white underline cursor-pointer"
-        >
-          {forgotMode ? "Fermer la reinitialisation" : "Mot de passe oublie ?"}
-        </button>
-      </div>
-
-      {forgotMode && (
-        <div className="mt-3 p-4 rounded-xl bg-black/70 border border-white/15 space-y-3">
-          <p className="text-xs text-neutral-300">
-            Entrez votre adresse e-mail pour generer un nouveau mot de passe temporaire pret a copier.
-          </p>
-          <div className="flex gap-2">
-            <input
-              type="email"
-              required
-              placeholder="membre@exemple.com"
-              value={forgotEmail}
-              onChange={(e) => setForgotEmail(e.target.value)}
-              className="flex-1 bg-[#141414] border border-white/15 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500"
-            />
-            <button
-              type="button"
-              onClick={handleForgotSubmit}
-              disabled={forgotLoading || !forgotEmail.trim()}
-              className="bg-[#E50914] hover:bg-[#b80710] disabled:opacity-50 text-white px-3 py-2 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
-            >
-              {forgotLoading ? "Generation..." : "Generer"}
-            </button>
-          </div>
-          {forgotMsg && (
-            <p className="text-xs text-neutral-300">{forgotMsg}</p>
-          )}
-          {generatedPassword && (
-            <div className="flex items-center justify-between gap-2 bg-[#141414] border border-[#E50914]/40 rounded-lg px-3 py-2">
-              <code className="text-xs font-mono text-white select-all">{generatedPassword}</code>
-              <button
-                type="button"
-                onClick={handleCopyGeneratedPassword}
-                className="bg-white text-black hover:bg-neutral-200 px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer"
-              >
-                {copiedPwd ? "Copie !" : "Copier"}
-              </button>
-            </div>
-          )}
+                  
         </div>
       )}
             </form>
@@ -917,7 +694,7 @@ export default function NetfcoutureHome() {
                   <Lock className="w-10 h-10 text-[#E50914] mx-auto" />
                   <h3 className="text-lg font-bold">Contenu reserve aux abonnes actifs</h3>
                   <p className="text-xs text-neutral-300">
-                    Activez votre abonnement pour visionner la video et telecharger les patrons PDF.
+                    Activez votre abonnement via Shopify pour visionner la video et telecharger les patrons PDF.
                   </p>
                   <div className="flex flex-wrap justify-center gap-3">
                     {!member && (
@@ -938,7 +715,7 @@ export default function NetfcoutureHome() {
                       onClick={() => openPlanConfigurator()}
                       className="px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#b80710] text-black text-xs font-bold cursor-pointer"
                     >
-                      Débloquer l'accès
+                      S abonner via Shopify
                     </button>
                   </div>
                 </div>
@@ -1061,7 +838,7 @@ export default function NetfcoutureHome() {
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
                 <h2 className="text-lg font-bold">Choisir votre formule personnalisée</h2>
-                <p className="text-xs text-white/60">Accès mensuel instantané · Sans engagement</p>
+                <p className="text-xs text-white/60">Abonnement mensuel via Shopify (jngoda.com)</p>
               </div>
               <button
                 type="button"
@@ -1134,7 +911,11 @@ export default function NetfcoutureHome() {
             </div>
 
             <div className="p-3 rounded-xl bg-[#E50914]/10 border border-[#E50914]/30 flex items-center justify-between gap-3">
-<button
+              <label className="flex items-center gap-2 text-xs font-semibold text-amber-200 cursor-pointer">
+                <input type="checkbox" checked={usePromoGoda} onChange={(e) => setUsePromoGoda(e.target.checked)} />
+                <span>Appliquer le code GODA (2 mois offerts / +60j)</span>
+              </label>
+              <button
                 type="button"
                 onClick={async () => {
                   try {
