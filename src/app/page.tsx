@@ -1,3 +1,4 @@
+import CommunityGallery from '@/components/CommunityGallery';
 'use client';
 import { FloatingPlanBar } from '@/components/FloatingPlanBar';
 import { LockedFeatureCard } from '@/components/LockedFeatureCard';
@@ -822,13 +823,7 @@ export default function NetfcoutureHome() {
               )}
 
               {activeTab === 'community' && (
-                <div className="text-center py-8 bg-[#1B1B24] rounded-xl border border-dashed border-white/15">
-                  <Users className="w-8 h-8 text-[#E50914] mx-auto mb-2" />
-                  <p className="font-semibold">Partagez votre creation terminee</p>
-                  <p className="text-xs text-neutral-400 mt-1">
-                    Les abonnes peuvent poster leurs photos et participer au concours mensuel.
-                  </p>
-                </div>
+                <CommunityGallery videoId={selectedVideo?.id || null} isLoggedIn={Boolean(member)} onRequireAuth={() => setAuthOpen(true)} />
               )}
             </div>
           </div>
