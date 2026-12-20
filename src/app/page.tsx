@@ -312,12 +312,12 @@ export default function NetfcoutureHome() {
           </span>
         </div>
 
-        <nav className="hidden lg:flex items-center gap-6 text-sm text-neutral-300">
+        <nav className="hidden lg:flex items-center gap-5 shrink-0 text-sm text-neutral-300">
           <a href="#catalogue" className="hover:text-white transition">Formations</a>
           <a href="#catalogue" className="hover:text-white transition">Emissions</a>
           <a href="#catalogue" className="hover:text-white transition">Concours</a>
           <a href="#catalogue" className="hover:text-white transition">Patrons PDF</a>
-              <button type="button" onClick={() => { setActiveTab('community'); document.getElementById('community-feed-section')?.scrollIntoView({ behavior: 'smooth' }); }} className={`text-sm font-semibold transition ${activeTab === 'community' ? 'text-white underline underline-offset-8 decoration-[#E50914]' : 'text-neutral-200 hover:text-white'}`}>Communauté</button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); setActiveTab('community'); document.getElementById('community-feed-section')?.scrollIntoView({ behavior: 'smooth' }); }} className={`relative z-10 shrink-0 whitespace-nowrap text-sm font-semibold transition cursor-pointer ${activeTab === 'community' ? 'text-white underline underline-offset-8 decoration-[#E50914]' : 'text-neutral-200 hover:text-white'}`}>Communauté</button>
           <a href="/admin" className="flex items-center gap-1.5 text-[#E50914]/90 hover:text-amber-200 transition">
             <ShieldCheck className="w-4 h-4" /> Admin
           </a>
@@ -976,6 +976,5 @@ export default function NetfcoutureHome() {
       )}</div>
   );
 }
-
 
 
