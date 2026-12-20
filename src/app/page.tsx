@@ -351,7 +351,7 @@ export default function NetfcoutureHome() {
 
   return (
     <div className="min-h-screen bg-[#0B0B0F] text-white font-sans">
-      <header className="fixed top-0 z-50 w-full flex flex-wrap items-center justify-between gap-3 px-6 md:px-8 py-4 bg-gradient-to-b from-black/95 to-transparent backdrop-blur-sm">
+      <header className="fixed top-0 z-50 w-full flex flex-wrap items-center justify-between gap-3 px-6 md:px-8 py-4 bg-gradient-to-b from-black/95 to-transparent backdrop-blur-sm backdrop-blur-xl bg-black/55 border-b border-white/10 transition-all duration-300">
         <div className="flex items-center gap-2 text-2xl font-black tracking-widest">
           <Scissors className="text-[#E50914] w-7 h-7" />
           <span>
@@ -439,7 +439,7 @@ export default function NetfcoutureHome() {
           <span className="inline-flex items-center gap-2 bg-[#E50914]/20 text-[#E50914] border border-[#E50914]/40 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" /> Original NETFCOUTURE
           </span>
-          <h1 className="text-5xl md:text-6xl font-extrabold leading-tight">
+          <h1 className="text-5xl md:text-6xl font-extrabold leading-tight netf-fade-up tracking-tight drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
             {featured.title}
           </h1>
           <p className="text-neutral-300 text-lg">{featured.description}</p>
@@ -454,6 +454,39 @@ export default function NetfcoutureHome() {
             >
               <Play className="w-5 h-5 fill-black" /> Regarder et Telecharger le patron
             </button>
+          <div className="netf-fade-up-delay mt-5 flex flex-wrap items-center gap-3 text-xs font-medium text-neutral-200/90">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#E50914]" /> 4K Ultra HD
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
+              6 etapes guidees
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
+              Patrons PDF A4 / A0 inclus
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
+              Acces immediat
+            </span>
+          </div>
+
+          <div className="netf-fade-up-delay mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl">
+            <div className="rounded-xl bg-black/50 backdrop-blur-md border border-white/10 px-4 py-3">
+              <p className="text-lg font-black text-white">+100h</p>
+              <p className="text-[11px] text-neutral-300">Formations filmées en HD</p>
+            </div>
+            <div className="rounded-xl bg-black/50 backdrop-blur-md border border-white/10 px-4 py-3">
+              <p className="text-lg font-black text-white">PDF</p>
+              <p className="text-[11px] text-neutral-300">Patrons prêts à imprimer</p>
+            </div>
+            <div className="rounded-xl bg-black/50 backdrop-blur-md border border-white/10 px-4 py-3">
+              <p className="text-lg font-black text-white">VIP</p>
+              <p className="text-[11px] text-neutral-300">Communauté & concours</p>
+            </div>
+            <div className="rounded-xl bg-black/50 backdrop-blur-md border border-white/10 px-4 py-3">
+              <p className="text-lg font-black text-[#E50914]">0%</p>
+              <p className="text-[11px] text-neutral-300">Engagement long terme</p>
+            </div>
+          </div>
           </div>
         </div>
       </section>
