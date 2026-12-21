@@ -5,6 +5,22 @@ import Link from 'next/link';
 
 type PeriodKey = 'day' | 'week' | 'month' | 'year';
 
+
+async function uploadAdminImage(file: File): Promise<string> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch("/api/admin/upload-image", {
+    method: "POST",
+    credentials: "include",
+    body: fd,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.url) {
+    throw new Error(data?.error || "Echec de l'upload image.");
+  }
+  return data.url as string;
+}
+
 export default function AdminDashboard() {
   const [tab, setTab] = useState<'analytics' | 'content' | 'community'>('analytics');
   const [period, setPeriod] = useState<PeriodKey>('day');
@@ -40,30 +56,46 @@ export default function AdminDashboard() {
   async function createSeries(e: React.FormEvent) {
     e.preventDefault();
     setSavingMsg('Creation de la serie...');
-    const res = await fetch('/api/admin/content', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...seriesForm, type: 'series' }),
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch('/api/admin/content', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...seriesForm, type: 'series' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSavingMsg('Erreur : ' + (data?.error || 'HTTP ' + res.status));
+        return;
+      }
       setSeriesForm({ title: '', description: '', category: 'Couture', coverImage: '', introVideo: '' });
       setSavingMsg('Serie ajoutee avec succes.');
-      loadAll();
+      await loadAll();
+    } catch (err) {
+      setSavingMsg('Erreur reseau : ' + (err instanceof Error ? err.message : 'inconnue'));
     }
   }
 
   async function createVideo(e: React.FormEvent) {
     e.preventDefault();
     setSavingMsg('Publication de la video...');
-    const res = await fetch('/api/admin/content', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...videoForm, type: 'video' }),
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch('/api/admin/content', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...videoForm, type: 'video' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSavingMsg('Erreur : ' + (data?.error || 'HTTP ' + res.status));
+        return;
+      }
       setVideoForm({ title: '', description: '', category: 'Couture', thumbnailUrl: '', videoUrl: '', introVideoUrl: '', patternPdfUrl: '', durationSec: 600, seriesId: '', episodeNumber: 1 });
       setSavingMsg('Video publiee avec succes.');
-      loadAll();
+      await loadAll();
+    } catch (err) {
+      setSavingMsg('Erreur reseau : ' + (err instanceof Error ? err.message : 'inconnue'));
     }
   }
 
@@ -372,6 +404,26 @@ export default function AdminDashboard() {
                 <input required placeholder="Titre de la serie" value={seriesForm.title} onChange={(e) => setSeriesForm({ ...seriesForm, title: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <input placeholder="Categorie" value={seriesForm.category} onChange={(e) => setSeriesForm({ ...seriesForm, category: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <input placeholder="URL image principale" value={seriesForm.coverImage} onChange={(e) => setSeriesForm({ ...seriesForm, coverImage: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <label className="mt-2 inline-flex items-center gap-2 text-xs text-neutral-300 bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-md cursor-pointer">
+                  <span>Uploader une image de serie</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        setSavingMsg("Upload de l'image de serie...");
+                        const url = await uploadAdminImage(f);
+                        setSeriesForm((prev) => ({ ...prev, coverImage: url }));
+                        setSavingMsg("Image de serie uploadee.");
+                      } catch (err) {
+                        setSavingMsg("Erreur : " + (err instanceof Error ? err.message : "upload image."));
+                      }
+                    }}
+                  />
+                </label>
                 <input placeholder="URL video d intro" value={seriesForm.introVideo} onChange={(e) => setSeriesForm({ ...seriesForm, introVideo: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <textarea placeholder="Description" value={seriesForm.description} onChange={(e) => setSeriesForm({ ...seriesForm, description: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <button className="bg-[#E50914] hover:bg-[#b80710] px-4 py-2 rounded-md font-bold text-sm">Creer la serie</button>
@@ -382,6 +434,26 @@ export default function AdminDashboard() {
                 <input required placeholder="Titre de la video" value={videoForm.title} onChange={(e) => setVideoForm({ ...videoForm, title: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <input required placeholder="URL video (MP4 / CDN, Stream UID ou .m3u8)" value={videoForm.videoUrl} onChange={(e) => setVideoForm({ ...videoForm, videoUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <input placeholder="URL miniature" value={videoForm.thumbnailUrl} onChange={(e) => setVideoForm({ ...videoForm, thumbnailUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <label className="mt-2 inline-flex items-center gap-2 text-xs text-neutral-300 bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-md cursor-pointer">
+                  <span>Uploader une miniature (JPG/PNG/WEBP)</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      try {
+                        setSavingMsg("Upload de la miniature...");
+                        const url = await uploadAdminImage(f);
+                        setVideoForm((prev) => ({ ...prev, thumbnailUrl: url }));
+                        setSavingMsg("Miniature uploadee.");
+                      } catch (err) {
+                        setSavingMsg("Erreur : " + (err instanceof Error ? err.message : "upload miniature."));
+                      }
+                    }}
+                  />
+                </label>
                 <input placeholder="URL patron PDF" value={videoForm.patternPdfUrl} onChange={(e) => setVideoForm({ ...videoForm, patternPdfUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <select value={videoForm.seriesId} onChange={(e) => setVideoForm({ ...videoForm, seriesId: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm">
                   <option value="">Video unique (hors serie)</option>

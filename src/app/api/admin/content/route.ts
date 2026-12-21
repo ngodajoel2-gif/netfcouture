@@ -27,44 +27,58 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!(await isAdminAuthorized(req))) {
-    return NextResponse.json({ error: "Acces refuse" }, { status: 403 });
-  }
+  try {
+    if (!(await isAdminAuthorized(req))) {
+      return NextResponse.json({ error: "Acces refuse (compte ADMIN requis)" }, { status: 403 });
+    }
 
-  const body = await req.json();
-  const db = prisma as any;
+    const body = await req.json();
+    const db = prisma as any;
 
-  if (body.type === "series") {
-    const series = await db.series.create({
+    if (body.type === "series") {
+      const title = String(body.title || "").trim();
+      if (!title) return NextResponse.json({ error: "Titre de serie requis." }, { status: 400 });
+
+      const series = await db.series.create({
+        data: {
+          title,
+          description: body.description ? String(body.description) : "",
+          category: String(body.category || "Couture"),
+          coverImage: body.coverImage ? String(body.coverImage) : null,
+          introVideo: body.introVideo ? String(body.introVideo) : null,
+          isFeatured: Boolean(body.isFeatured),
+        },
+      });
+      return NextResponse.json({ ok: true, series });
+    }
+
+    const title = String(body.title || "").trim();
+    const videoUrl = String(body.videoUrl || "").trim();
+    if (!title || !videoUrl) {
+      return NextResponse.json({ error: "Titre et URL/UID video requis." }, { status: 400 });
+    }
+
+    const video = await db.video.create({
       data: {
-        title: String(body.title || "").trim(),
+        title,
         description: body.description ? String(body.description) : "",
         category: String(body.category || "Couture"),
-        coverImage: body.coverImage ? String(body.coverImage) : null,
-        introVideo: body.introVideo ? String(body.introVideo) : null,
-        isFeatured: Boolean(body.isFeatured),
+        thumbnailUrl: body.thumbnailUrl ? String(body.thumbnailUrl) : null,
+        videoUrl,
+        introVideoUrl: body.introVideoUrl ? String(body.introVideoUrl) : null,
+        patternPdfUrl: body.patternPdfUrl ? String(body.patternPdfUrl) : null,
+        durationSec: Math.max(0, Number(body.durationSec || 0)),
+        isStandalone: body.seriesId ? false : true,
+        seriesId: body.seriesId ? String(body.seriesId) : null,
+        episodeNumber: body.episodeNumber ? Number(body.episodeNumber) : null,
       },
     });
-    return NextResponse.json({ ok: true, series });
+
+    return NextResponse.json({ ok: true, video });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Erreur serveur lors de la publication.";
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
-
-  const video = await db.video.create({
-    data: {
-      title: String(body.title || "").trim(),
-      description: body.description ? String(body.description) : "",
-      category: String(body.category || "Couture"),
-      thumbnailUrl: body.thumbnailUrl ? String(body.thumbnailUrl) : null,
-      videoUrl: String(body.videoUrl || "").trim(),
-      introVideoUrl: body.introVideoUrl ? String(body.introVideoUrl) : null,
-      patternPdfUrl: body.patternPdfUrl ? String(body.patternPdfUrl) : null,
-      durationSec: Math.max(0, Number(body.durationSec || 0)),
-      isStandalone: body.seriesId ? false : true,
-      seriesId: body.seriesId ? String(body.seriesId) : null,
-      episodeNumber: body.episodeNumber ? Number(body.episodeNumber) : null,
-    },
-  });
-
-  return NextResponse.json({ ok: true, video });
 }
 
 export async function DELETE(req: NextRequest) {
