@@ -554,7 +554,7 @@ export default function NetfcoutureHome() {
       <main id="catalogue" className="px-6 md:px-8 pb-24 space-y-10 -mt-10 relative z-20">
         <section>
           <h2 className="text-2xl font-bold mb-5">Tendances et Formations a la une</h2>
-          <div className="flex gap-3.5 overflow-x-auto pb-4 scroll-smooth snap-x snap-mandatory no-scrollbar">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {catalog.map((item) => (
               <div
                 key={item.id}
@@ -888,7 +888,7 @@ export default function NetfcoutureHome() {
               </div>
             </div>
 
-            <div className="bg-black aspect-[2/3] w-full relative flex items-center justify-center">
+            <div className="bg-black aspect-video w-full relative flex items-center justify-center">
               {isSubscribed ? (
                 (() => {
                   const streamSrc = getCloudflareStreamIframeUrl(selectedVideo.videoUrl);
