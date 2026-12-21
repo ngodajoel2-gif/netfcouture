@@ -159,6 +159,8 @@ type HomeCardItem = VideoItem & {
   _seriesTitle?: string;
   _episodeCount?: number;
   _episodes?: VideoItem[];
+
+  _seriesDescription?: string;
 };
 
 function groupHomeCardsBySeries(items: VideoItem[]): HomeCardItem[] {
@@ -887,235 +889,200 @@ export default function NetfcoutureHome() {
         </div>
       )}
 
-      {selectedVideo && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md overflow-y-auto p-4 md:p-10 netf-modal-scroll">
-          <div className="max-w-5xl mx-auto bg-[#13131A] rounded-2xl border border-white/10 overflow-hidden shadow-2xl">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-              <div>
-                <h2 className="text-xl font-bold">{selectedVideo.title}</h2>
-                <p className="text-xs text-neutral-400">{selectedVideo.category} • {selectedVideo.level}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setLoopMode(!loopMode)}
-                  className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border transition cursor-pointer ${
-                    loopMode
-                      ? 'bg-[#E50914] text-black border-[#E50914] font-bold'
-                      : 'border-white/20 text-neutral-300 hover:border-white'
-                  }`}
-                >
-                  <Repeat className="w-3.5 h-3.5" />
-                  Mode Atelier {loopMode ? '(Boucle ON)' : '(Boucle OFF)'}
-                </button>
+      {selectedVideo && (() => {
+        const currentCard = selectedVideo as HomeCardItem;
+        const episodes =
+          selectedVideo.seriesEpisodes && selectedVideo.seriesEpisodes.length > 0
+            ? selectedVideo.seriesEpisodes
+            : [selectedVideo];
+        const seriesTitle =
+          currentCard._seriesTitle ||
+          selectedVideo.seriesTitle ||
+          selectedVideo.title;
+        const aboutText =
+          currentCard._seriesDescription ||
+          (selectedVideo as VideoItem & { description?: string }).description ||
+          "Formation vidéo Netfcouture : suivez chaque leçon étape par étape, téléchargez les patrons PDF et partagez vos réalisations.";
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm overflow-y-auto p-3 sm:p-6"
+            onClick={() => setSelectedVideo(null)}
+          >
+            <div
+              className="max-w-7xl mx-auto bg-[#111315] border border-white/10 rounded-2xl overflow-hidden shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-white/10 bg-[#0b0d0f]">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-[#E50914] font-semibold">
+                    {selectedVideo.category || "Formation"} • {selectedVideo.level || "Tous niveaux"}
+                  </p>
+                  <h2 className="text-lg sm:text-2xl font-bold text-white mt-0.5">
+                    {seriesTitle}
+                  </h2>
+                  <p className="text-xs text-neutral-400 mt-1">
+                    Leçon active : <span className="text-neutral-200">{selectedVideo.title}</span>
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setSelectedVideo(null)}
-                  className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sm text-white transition cursor-pointer shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  Fermer
                 </button>
               </div>
-            </div>
 
-            <div className="bg-black aspect-video w-full relative flex items-center justify-center">
-              {isSubscribed ? (
-                (() => {
-                  const streamSrc = getCloudflareStreamIframeUrl(selectedVideo.videoUrl);
-                  if (streamSrc) {
-                    return (
-                      <iframe
-                        src={streamSrc}
-                        title={selectedVideo.title}
-                        className="w-full h-full min-h-[360px] border-0"
-                        allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
-                        allowFullScreen
-                      />
-                    );
-                  }
-                  return (
-                    <video
-                      src={selectedVideo.videoUrl}
-                      controls
-                      loop={loopMode}
-                      className="w-full h-full"
-                    />
-                  );
-                })()
-              ) : (
-                <div className="p-6 text-center max-w-md space-y-4">
-                  <Lock className="w-10 h-10 text-[#E50914] mx-auto" />
-                  <h3 className="text-lg font-bold">Contenu reserve aux abonnes actifs</h3>
-                  <p className="text-xs text-neutral-300">
-                    Activez votre abonnement via Shopify pour visionner la video et telecharger les patrons PDF.
-                  </p>
-                  <div className="flex flex-wrap justify-center gap-3">
-                    {!member && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedVideo(null);
-                          setAuthMode('login');
-                          setAuthModalOpen(true);
-                        }}
-                        className="px-4 py-2 rounded-lg border border-white/25 text-xs font-semibold hover:border-[#E50914] cursor-pointer"
-                      >
-                        Connexion / Creer un compte
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => openPlanConfigurator()}
-                      className="px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#b80710] text-black text-xs font-bold cursor-pointer"
-                    >
-                      S abonner via Shopify
-                    </button>
+              <div className="grid grid-cols-1 lg:grid-cols-12 bg-black">
+                <div className="lg:col-span-8 bg-black flex flex-col justify-center">
+                  <div className="bg-black aspect-video w-full relative flex items-center justify-center">
+                    {(() => {
+                      const streamSrc = getCloudflareStreamIframeUrl(selectedVideo.videoUrl);
+                      if (streamSrc) {
+                        return (
+                          <iframe
+                            src={streamSrc}
+                            title={selectedVideo.title}
+                            className="w-full h-full border-0"
+                            allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+                            allowFullScreen
+                          />
+                        );
+                      }
+                      return (
+                        <video
+                          src={selectedVideo.videoUrl}
+                          controls
+                          autoPlay
+                          className="w-full h-full object-contain"
+                        />
+                      );
+                    })()}
                   </div>
                 </div>
-              )}
-            </div>
 
-            <div className="p-6">
-              <div className="flex gap-6 border-b border-white/10 mb-6">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('patterns')}
-                  className={`pb-3 text-sm font-semibold border-b-2 transition cursor-pointer ${
-                    activeTab === 'patterns'
-                      ? 'border-[#E50914] text-[#E50914]'
-                      : 'border-transparent text-neutral-400 hover:text-white'
-                  }`}
-                >
-                  Patrons et Fiches Techniques ({selectedVideo.patterns?.length || 0})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('supplies')}
-                  className={`pb-3 text-sm font-semibold border-b-2 transition cursor-pointer ${
-                    activeTab === 'supplies'
-                      ? 'border-[#E50914] text-[#E50914]'
-                      : 'border-transparent text-neutral-400 hover:text-white'
-                  }`}
-                >
-                  Fournitures et Metrage
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('community')}
-                  className={`pb-3 text-sm font-semibold border-b-2 transition cursor-pointer ${
-                    activeTab === 'community'
-                      ? 'border-[#E50914] text-[#E50914]'
-                      : 'border-transparent text-neutral-400 hover:text-white'
-                  }`}
-                >
-                  Galerie de la communaute
-                </button>
+                <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-white/10 bg-[#14171a] flex flex-col max-h-[520px]">
+                  <div className="px-4 py-3.5 border-b border-white/10">
+                    <h3 className="text-sm font-bold text-white">
+                      {episodes.length} {episodes.length > 1 ? "Épisodes" : "Épisode"}
+                    </h3>
+                    <p className="text-[11px] text-neutral-400">
+                      Sélectionnez une leçon pour lancer la lecture
+                    </p>
+                  </div>
+
+                  <div className="divide-y divide-white/5 overflow-y-auto flex-1">
+                    {episodes.map((ep, idx) => {
+                      const active = ep.id === selectedVideo.id;
+                      const epDuration = (ep as VideoItem & { duration?: string }).duration;
+                      return (
+                        <button
+                          key={ep.id || idx}
+                          type="button"
+                          onClick={() =>
+                            setSelectedVideo((prev) => ({
+      ...ep,
+      seriesTitle: prev?.seriesTitle ?? (ep as VideoItem).seriesTitle,
+      seriesEpisodes: episodes,
+      patterns: ep.patterns ?? prev?.patterns,
+      supplies: ep.supplies ?? prev?.supplies,
+    } as VideoItem))
+                          }
+                          className={`w-full text-left px-4 py-3 flex items-center justify-between gap-3 transition cursor-pointer ${
+                            active
+                              ? "bg-white/10 border-l-4 border-l-[#E50914] text-white"
+                              : "hover:bg-white/5 text-neutral-300"
+                          }`}
+                        >
+                          <div className="flex items-start gap-3 min-w-0">
+                            <span className="text-xs font-semibold text-neutral-400 pt-0.5 shrink-0">
+                              {idx + 1}.
+                            </span>
+                            <span className="text-xs sm:text-sm font-medium leading-snug break-words">
+                              {ep.title}
+                            </span>
+                          </div>
+                          {epDuration ? (
+                            <span className="text-[11px] text-neutral-400 shrink-0 tabular-nums">
+                              {epDuration}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </aside>
               </div>
 
-              {selectedVideo.seriesEpisodes && selectedVideo.seriesEpisodes.length > 1 && (
-                  <div className="mb-5 p-4 rounded-xl bg-white/5 border border-white/10">
-                    <p className="text-xs uppercase tracking-wider text-neutral-400 mb-3">
-                      Serie : {selectedVideo.seriesTitle || "Formation"} ({selectedVideo.seriesEpisodes.length} episodes)
+              <div className="p-5 sm:p-6 bg-[#111315] space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  <div className="lg:col-span-8 space-y-3">
+                    <div className="flex items-center gap-2 border-b border-white/10 pb-2">
+                      <span className="text-sm font-semibold text-white border-b-2 border-[#E50914] pb-2 -mb-[9px]">
+                        À propos de la série
+                      </span>
+                    </div>
+                    <p className="text-sm text-neutral-200 leading-relaxed whitespace-pre-line">
+                      {aboutText}
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {selectedVideo.seriesEpisodes.map((ep, idx) => (
-                        <button
-                          key={ep.id}
-                          type="button"
-                          onClick={() => setSelectedVideo((prev) => prev ? {
-                            ...prev,
-                            id: ep.id,
-                            title: ep.title,
-                            description: ep.description || prev.description,
-                            category: ep.category || prev.category,
-                            level: ep.level || prev.level,
-                            duration: ep.duration || prev.duration,
-                            videoUrl: ep.videoUrl,
-                            thumbnail: ep.thumbnail || getFallbackThumbnail(ep.videoUrl),
-                            episodeNumber: ep.episodeNumber ?? idx + 1,
-                            patterns: ep.patterns || prev.patterns,
-                            supplies: ep.supplies || prev.supplies,
-                          } : prev)}
-                          className={`text-left px-3 py-2 rounded-lg border text-xs transition cursor-pointer ${ep.id === selectedVideo.id ? "bg-[#E50914]/20 border-[#E50914] text-white" : "bg-black/40 border-white/10 text-neutral-300 hover:border-white/30"}`}
+                  </div>
+
+                  <div className="lg:col-span-4 bg-[#171a1e] border border-white/10 rounded-xl p-4 h-fit space-y-2">
+                    <h4 className="text-xs uppercase tracking-wider text-neutral-400 font-semibold">
+                      Détails de la formation
+                    </h4>
+                    <p className="text-sm text-white font-medium">{seriesTitle}</p>
+                    <p className="text-xs text-neutral-400">
+                      {episodes.length} épisode(s) • {selectedVideo.patterns?.length || 0} patron(s) PDF
+                    </p>
+                  </div>
+                </div>
+
+                <div className="border-t border-white/10 pt-5 space-y-4">
+                  <div className="flex flex-wrap gap-4 text-sm font-medium">
+                    <span className="text-[#E50914]">
+                      Patrons et Fiches Techniques ({selectedVideo.patterns?.length || 0})
+                    </span>
+                    <span className="text-neutral-400">
+                      Fournitures et Metrage ({selectedVideo.supplies?.length || 0})
+                    </span>
+                  </div>
+
+                  {(selectedVideo.patterns || []).length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {(selectedVideo.patterns || []).map((pat) => (
+                        <a
+                          key={pat.id}
+                          href={pat.fileUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-4 py-2.5 rounded-lg bg-black/40 border border-white/10 hover:border-[#E50914] text-xs text-neutral-200 transition"
                         >
-                          Ep. {ep.episodeNumber ?? idx + 1} — {ep.title}
-                        </button>
+                          {pat.title}
+                        </a>
                       ))}
                     </div>
-                  </div>
-                )}
-                {activeTab === 'patterns' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {(selectedVideo.patterns || []).map((p) => (
-                    <div
-                      key={p.id}
-                      className="flex items-center justify-between bg-[#1B1B24] p-4 rounded-xl border border-white/10"
-                    >
-                      <div>
-                        <p className="font-semibold">{p.title}</p>
-                        <p className="text-xs text-neutral-400">
-                          {[p.format, p.size].filter(Boolean).join(' • ') || 'Patron PDF'}
-                        </p>
-                      </div>
-                      {isSubscribed ? (
-                        <a
-                          href={p.fileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          download
-                          className="flex items-center gap-2 bg-[#E50914] hover:bg-[#b80710] text-black font-bold px-4 py-2 rounded-lg text-sm transition"
-                        >
-                          <Download className="w-4 h-4" /> Telecharger
-                        </a>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => openPlanConfigurator()}
-                          className="flex items-center gap-2 bg-white/10 hover:bg-white/15 text-[#E50914] font-semibold px-3.5 py-2 rounded-lg text-xs transition cursor-pointer"
-                        >
-                          <Lock className="w-3.5 h-3.5" /> Abonnement requis
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+                  )}
 
-              {activeTab === 'supplies' && (
-                <div className="space-y-3">
-                  {(selectedVideo.supplies || []).map((s, idx) => (
-                    <div
-                      key={s.id || idx}
-                      className="flex items-center justify-between bg-[#1B1B24] px-4 py-3 rounded-lg border border-white/5"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#E50914]" />
-                        {s.item}
-                      </span>
-                      <span className="text-sm text-neutral-300 font-medium">{s.quantity}</span>
+                  {(selectedVideo.supplies || []).length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {(selectedVideo.supplies || []).map((sup: any, i: number) => (
+    <span
+      key={sup?.id || i}
+      className="px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-neutral-300"
+    >
+      {typeof sup === "string" ? sup : (sup?.name || sup?.title || sup?.label || "Fourniture")}
+    </span>
+  ))}
                     </div>
-                  ))}
+                  )}
                 </div>
-              )}
-
-              {activeTab === 'community' && (
-                <div className="space-y-8">
-                  <CommunityFeedTab isLoggedIn={Boolean(member)} hasActivePlan={Boolean(isSubscribed)} hasCommunityAccess={Boolean(isSubscribed)} currentUserName={member?.name} onRequireAuth={() => { setAuthMode('login'); setAuthModalOpen(true); }} onUpgradePlan={() => setPlanModalOpen(true)} onCreatePlan={() => setPlanModalOpen(true)} />
-                  <CommunityGallery
-                    videoId={selectedVideo?.id || null}
-                    isLoggedIn={Boolean(member)}
-                    hasActivePlan={Boolean(isSubscribed)}
-                    hasCommunityAccess={Boolean(isSubscribed)}
-                    onRequireAuth={() => { setAuthMode('login'); setAuthModalOpen(true); }}
-                    onUpgradePlan={() => setPlanModalOpen(true)}
-                    onCreatePlan={() => setPlanModalOpen(true)}
-                  />
-                </div>
-              )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     
       {planModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-hidden">
