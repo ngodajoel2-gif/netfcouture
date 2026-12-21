@@ -138,6 +138,20 @@ const FALLBACK_CATALOG: VideoItem[] = [
 
 
 
+
+function resolveCardImage(item: any): string {
+  const seriesImg = item?.series?.coverImage || item?.coverImage;
+  const raw = seriesImg || item?.thumbnail || "";
+  if (raw) {
+    if (raw.startsWith("/uploads/")) {
+      const sep = raw.includes("?") ? "&" : "?";
+      return `${raw}${sep}v=${Date.now()}`;
+    }
+    return raw;
+  }
+  return getFallbackThumbnail(item?.videoUrl);
+}
+
 function getFallbackThumbnail(videoUrl?: string | null): string {
   const m = (videoUrl || "").match(/([a-f0-9]{32})/i);
   if (m?.[1]) {
@@ -534,7 +548,7 @@ export default function NetfcoutureHome() {
               >
                 <div className="relative h-52 overflow-hidden">
                   <img
-                    src={item.thumbnail}
+                    src={resolveCardImage(item)}
                     alt={item.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-500" onError={(e) => { const img = e.currentTarget; const fb = getFallbackThumbnail(item.videoUrl); if (img.src !== fb) img.src = fb; }}
                   />

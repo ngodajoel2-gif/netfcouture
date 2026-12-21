@@ -123,7 +123,7 @@ export default function AdminDashboard() {
         return;
       }
       setEditingSeries(null);
-      setSavingMsg("Serie mise a jour.");
+      setSavingMsg("Serie mise a jour (affiche et episodes synchronises).");
       await loadAll();
     } catch (err) {
       setSavingMsg("Erreur reseau : " + (err instanceof Error ? err.message : "inconnue"));
