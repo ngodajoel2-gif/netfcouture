@@ -284,6 +284,7 @@ export default function NetfcoutureHome() {
   }
 
   const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
+  const [activeModalTab, setActiveModalTab] = useState<"about" | "patterns" | "supplies" | "community">("about");
   const [activeTab, setActiveTab] = useState<'patterns' | 'supplies' | 'community'>('patterns');
   const [loopMode, setLoopMode] = useState(false);
 
@@ -572,6 +573,7 @@ export default function NetfcoutureHome() {
             <button
               type="button"
               onClick={() => {
+                setActiveModalTab("about");
                 setSelectedVideo(featured);
                 setActiveTab('patterns');
               }}
@@ -1015,66 +1017,134 @@ export default function NetfcoutureHome() {
                 </aside>
               </div>
 
-              <div className="p-5 sm:p-6 bg-[#111315] space-y-6">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                  <div className="lg:col-span-8 space-y-3">
-                    <div className="flex items-center gap-2 border-b border-white/10 pb-2">
-                      <span className="text-sm font-semibold text-white border-b-2 border-[#E50914] pb-2 -mb-[9px]">
-                        À propos de la série
-                      </span>
-                    </div>
-                    <p className="text-sm text-neutral-200 leading-relaxed whitespace-pre-line">
-                      {aboutText}
-                    </p>
-                  </div>
-
-                  <div className="lg:col-span-4 bg-[#171a1e] border border-white/10 rounded-xl p-4 h-fit space-y-2">
-                    <h4 className="text-xs uppercase tracking-wider text-neutral-400 font-semibold">
-                      Détails de la formation
-                    </h4>
-                    <p className="text-sm text-white font-medium">{seriesTitle}</p>
-                    <p className="text-xs text-neutral-400">
-                      {episodes.length} épisode(s) • {selectedVideo.patterns?.length || 0} patron(s) PDF
-                    </p>
-                  </div>
+              <div className="bg-[#111315] border-t border-white/10">
+                <div className="flex flex-wrap gap-2 px-5 sm:px-6 pt-4 border-b border-white/10 bg-[#0e1013]">
+                  {[
+                    { id: "about", label: "À propos" },
+                    { id: "patterns", label: `Patrons et Ressources (${(selectedVideo.patterns || []).length})` },
+                    { id: "supplies", label: `Fournitures et Métrage (${(selectedVideo.supplies || []).length})` },
+                    { id: "community", label: "Communauté" },
+                  ].map((tab) => {
+                    const isActive = activeModalTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveModalTab(tab.id as "about" | "patterns" | "supplies" | "community")}
+                        className={`px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition cursor-pointer ${
+                          isActive
+                            ? "border-[#E50914] text-white"
+                            : "border-transparent text-neutral-400 hover:text-neutral-200"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className="border-t border-white/10 pt-5 space-y-4">
-                  <div className="flex flex-wrap gap-4 text-sm font-medium">
-                    <span className="text-[#E50914]">
-                      Patrons et Fiches Techniques ({selectedVideo.patterns?.length || 0})
-                    </span>
-                    <span className="text-neutral-400">
-                      Fournitures et Metrage ({selectedVideo.supplies?.length || 0})
-                    </span>
-                  </div>
-
-                  {(selectedVideo.patterns || []).length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {(selectedVideo.patterns || []).map((pat) => (
-                        <a
-                          key={pat.id}
-                          href={pat.fileUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="px-4 py-2.5 rounded-lg bg-black/40 border border-white/10 hover:border-[#E50914] text-xs text-neutral-200 transition"
-                        >
-                          {pat.title}
-                        </a>
-                      ))}
+                <div className="p-5 sm:p-6">
+                  {activeModalTab === "about" && (
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                      <div className="lg:col-span-8 space-y-3">
+                        <h3 className="text-base font-bold text-white">
+                          {currentCard._isSeriesCard ? "À propos de la série" : "À propos de la vidéo"}
+                        </h3>
+                        <p className="text-sm text-neutral-200 leading-relaxed whitespace-pre-line">
+                          {currentCard._isSeriesCard
+                            ? (currentCard._seriesDescription ||
+                                (selectedVideo as VideoItem & { seriesDescription?: string }).seriesDescription ||
+                                (selectedVideo as VideoItem & { description?: string }).description ||
+                                "Description de la série non renseignée dans l'administration.")
+                            : ((selectedVideo as VideoItem & { description?: string }).description ||
+                                "Vidéo hors série — aucune description renseignée.")}
+                        </p>
+                      </div>
+                      <div className="lg:col-span-4 bg-[#171a1e] border border-white/10 rounded-xl p-4 h-fit space-y-2">
+                        <h4 className="text-xs uppercase tracking-wider text-neutral-400 font-semibold">
+                          Détails de la formation
+                        </h4>
+                        <p className="text-sm text-white font-medium">{seriesTitle}</p>
+                        <p className="text-xs text-neutral-400">
+                          {episodes.length} épisode(s) • {(selectedVideo.patterns || []).length} patron(s) / ressource(s)
+                        </p>
+                      </div>
                     </div>
                   )}
 
-                  {(selectedVideo.supplies || []).length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {(selectedVideo.supplies || []).map((sup: any, i: number) => (
-    <span
-      key={sup?.id || i}
-      className="px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-neutral-300"
-    >
-      {typeof sup === "string" ? sup : (sup?.name || sup?.title || sup?.label || "Fourniture")}
-    </span>
-  ))}
+                  {activeModalTab === "patterns" && (() => {
+                    const anyVid = selectedVideo as VideoItem & {
+                      resources?: Array<{ id?: string; title?: string; name?: string; fileUrl?: string; url?: string }>;
+                      downloads?: Array<{ id?: string; title?: string; name?: string; fileUrl?: string; url?: string }>;
+                    };
+                    const patterns = selectedVideo.patterns || [];
+                    const extraRes = [...(anyVid.resources || []), ...(anyVid.downloads || [])];
+                    const seenUrls = new Set(patterns.map((pt) => pt.fileUrl));
+                    const merged = [
+                      ...patterns.map((pt) => ({ id: pt.id, title: pt.title, fileUrl: pt.fileUrl })),
+                      ...extraRes
+                        .map((r, idx) => ({
+                          id: r.id || `res-${idx}`,
+                          title: r.title || r.name || `Ressource ${idx + 1}`,
+                          fileUrl: r.fileUrl || r.url || "#",
+                        }))
+                        .filter((r) => !seenUrls.has(r.fileUrl)),
+                    ];
+                    return (
+                      <div className="space-y-3">
+                        <h3 className="text-base font-bold text-white">Patrons et Ressources</h3>
+                        {merged.length > 0 ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {merged.map((item) => (
+                              <a
+                                key={item.id}
+                                href={item.fileUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-4 py-3 rounded-lg bg-[#171a1e] border border-white/10 hover:border-[#E50914] text-sm text-neutral-100 transition"
+                              >
+                                {item.title}
+                              </a>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-neutral-400">Aucun patron ou ressource associé à cet élément.</p>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {activeModalTab === "supplies" && (
+                    <div className="space-y-3">
+                      <h3 className="text-base font-bold text-white">Fournitures et Métrage</h3>
+                      {(selectedVideo.supplies || []).length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {(selectedVideo.supplies || []).map((sup: any, i: number) => (
+                            <span
+                              key={sup?.id || i}
+                              className="px-3.5 py-2 rounded-lg bg-[#171a1e] border border-white/10 text-xs sm:text-sm text-neutral-200"
+                            >
+                              {typeof sup === "string"
+                                ? sup
+                                : (sup?.name || sup?.title || sup?.label || "Fourniture")}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-neutral-400">Aucune fourniture renseignée pour cet élément.</p>
+                      )}
+                    </div>
+                  )}
+
+                  {activeModalTab === "community" && (
+                    <div className="space-y-3">
+                      <h3 className="text-base font-bold text-white">Communauté</h3>
+                      <div className="rounded-xl border border-white/10 bg-[#171a1e] p-4 space-y-2">
+        <p className="text-sm font-medium text-white">Galerie de la communauté</p>
+        <p className="text-xs text-neutral-400">
+          Partagez vos photos et retours sur cette formation depuis la section Communauté du site.
+        </p>
+      </div>
                     </div>
                   )}
                 </div>
