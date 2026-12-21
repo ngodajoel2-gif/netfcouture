@@ -166,34 +166,72 @@ type HomeCardItem = VideoItem & {
 
 function hasCommunityPlanAccess(user: any): boolean {
   if (!user) return false;
-  if (user.role === "ADMIN" || user.isAdmin) return true;
-  const sub = user.subscription || user.plan || {};
+  if (user.role === "ADMIN" || user.isAdmin === true) return true;
+
+  const sub = user.subscription || user.activeSubscription || user.plan || {};
+  const status = String(
+    user.subscriptionStatus || sub.status || user.status || ""
+  ).toUpperCase();
+  const isActiveSub = status === "ACTIVE" || status === "TRIALING" || user.isSubscribed === true || user.hasActiveSubscription === true;
+
   if (
     user.hasCommunity === true ||
     user.communityAccess === true ||
     user.includeCommunity === true ||
+    user.communityEnabled === true ||
     sub.hasCommunity === true ||
     sub.community === true ||
-    sub.includeCommunity === true
+    sub.includeCommunity === true ||
+    sub.communityEnabled === true
   ) {
     return true;
   }
-  const list = [
-    ...(Array.isArray(user.features) ? user.features : []),
-    ...(Array.isArray(sub.features) ? sub.features : []),
-  ].map((x: any) => String(x).toLowerCase());
-  if (list.some((f) => f.includes("communaut") || f.includes("community"))) {
-    return true;
-  }
-  const planName = String(
-    user.planName || user.plan || sub.name || sub.code || sub.tier || ""
-  ).toLowerCase();
-  if (planName.includes("communaut") || planName.includes("community") || planName.includes("pro") || planName.includes("vip")) {
-    return true;
-  }
-  return user.subscriptionStatus === "ACTIVE" && Boolean(user.communityEnabled);
-}
 
+  const arrays = [
+    user.features,
+    user.addons,
+    user.options,
+    user.entitlements,
+    sub.features,
+    sub.addons,
+    sub.options,
+    sub.entitlements,
+  ];
+  const flatTokens = arrays
+    .flatMap((a) => (Array.isArray(a) ? a : []))
+    .map((x: any) => (typeof x === "string" ? x : (x?.code || x?.key || x?.name || x?.slug || "")))
+    .map((x: string) => x.toLowerCase());
+
+  if (flatTokens.some((t) => t.includes("communaut") || t.includes("community"))) {
+    return true;
+  }
+
+  const planText = [
+    user.planName,
+    user.planCode,
+    user.plan,
+    sub.name,
+    sub.code,
+    sub.tier,
+    sub.planName,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  if (
+    planText.includes("communaut") ||
+    planText.includes("community") ||
+    planText.includes("pro") ||
+    planText.includes("vip") ||
+    planText.includes("all_access") ||
+    planText.includes("all-access")
+  ) {
+    return true;
+  }
+
+  return isActiveSub && (planText.includes("comm") || flatTokens.length > 0);
+}
 
 function ModalCommunityFeed({
   videoId,
@@ -216,7 +254,24 @@ function ModalCommunityFeed({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
 
-  const canAccess = hasCommunityPlanAccess(currentUser);
+  const [fetchedUser, setFetchedUser] = useState<any>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        setFetchedUser(d.user || d.me || d);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const effectiveUser =
+    currentUser && fetchedUser
+      ? { ...fetchedUser, ...currentUser, subscription: currentUser.subscription || fetchedUser.subscription || fetchedUser.plan }
+      : (currentUser || fetchedUser);
+  const canAccess = hasCommunityPlanAccess(effectiveUser);
 
   const loadPosts = async () => {
     setLoading(true);
@@ -255,15 +310,27 @@ function ModalCommunityFeed({
         <p className="text-sm text-neutral-300">
           Activez l'option Communauté sur votre abonnement pour publier vos réalisations, liker et commenter.
         </p>
-        {onOpenCheckout && (
+        <div className="flex flex-wrap gap-3 pt-1">
           <button
             type="button"
-            onClick={onOpenCheckout}
+            onClick={() => {
+              if (onOpenCheckout) {
+                onOpenCheckout();
+                return;
+              }
+              const el = document.querySelector('[data-checkout-trigger], #plans, #abonnement');
+              if (el instanceof HTMLElement) {
+                el.click();
+                el.scrollIntoView({ behavior: "smooth" });
+              } else {
+                window.location.href = "/#plans";
+              }
+            }}
             className="px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#c40812] text-sm font-semibold text-white transition cursor-pointer"
           >
-            Voir les options d'abonnement
+            Mettre à jour mon plan / Ajouter l'option Communauté
           </button>
-        )}
+        </div>
       </div>
     );
   }
@@ -1484,6 +1551,7 @@ export default function NetfcoutureHome() {
                     <ModalCommunityFeed
                       videoId={selectedVideo.id}
                       currentUser={null}
+                      onOpenCheckout={() => setPlanModalOpen(true)}
                     />
                   )}
                 </div>
