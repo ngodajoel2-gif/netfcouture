@@ -65,6 +65,7 @@ export async function POST(req: NextRequest) {
         category: String(body.category || "Couture"),
         thumbnailUrl: body.thumbnailUrl ? String(body.thumbnailUrl) : null,
         videoUrl,
+        level: body.level ? String(body.level).trim() : "Debutant",
         introVideoUrl: body.introVideoUrl ? String(body.introVideoUrl) : null,
         patternPdfUrl: body.patternPdfUrl ? String(body.patternPdfUrl) : null,
         durationSec: Math.max(0, Number(body.durationSec || 0)),

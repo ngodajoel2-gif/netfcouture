@@ -30,7 +30,7 @@ export default function AdminDashboard() {
   const [error, setError] = useState<string | null>(null);
 
   const [seriesForm, setSeriesForm] = useState({ title: '', description: '', category: 'Couture', coverImage: '', introVideo: '' });
-  const [videoForm, setVideoForm] = useState({ title: '', description: '', category: 'Couture', thumbnailUrl: '', videoUrl: '', introVideoUrl: '', patternPdfUrl: '', durationSec: 600, seriesId: '', episodeNumber: 1 });
+  const [videoForm, setVideoForm] = useState({ title: '', description: '', category: 'Couture', thumbnailUrl: '', videoUrl: '', introVideoUrl: '', patternPdfUrl: '', level: 'Debutant', durationSec: 600, seriesId: '', episodeNumber: 1 });
   const [savingMsg, setSavingMsg] = useState<string | null>(null);
 
   async function loadAll() {
@@ -91,7 +91,7 @@ export default function AdminDashboard() {
         setSavingMsg('Erreur : ' + (data?.error || 'HTTP ' + res.status));
         return;
       }
-      setVideoForm({ title: '', description: '', category: 'Couture', thumbnailUrl: '', videoUrl: '', introVideoUrl: '', patternPdfUrl: '', durationSec: 600, seriesId: '', episodeNumber: 1 });
+      setVideoForm({ title: '', description: '', category: 'Couture', thumbnailUrl: '', videoUrl: '', introVideoUrl: '', patternPdfUrl: '', level: 'Debutant', durationSec: 600, seriesId: '', episodeNumber: 1 });
       setSavingMsg('Video publiee avec succes.');
       await loadAll();
     } catch (err) {
