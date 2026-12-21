@@ -858,12 +858,28 @@ export default function NetfcoutureHome() {
 
             <div className="bg-black aspect-video w-full relative flex items-center justify-center">
               {isSubscribed ? (
-                <video
-                  src={selectedVideo.videoUrl}
-                  controls
-                  loop={loopMode}
-                  className="w-full h-full"
-                />
+                (() => {
+                  const streamSrc = getCloudflareStreamIframeUrl(selectedVideo.videoUrl);
+                  if (streamSrc) {
+                    return (
+                      <iframe
+                        src={streamSrc}
+                        title={selectedVideo.title}
+                        className="w-full h-full min-h-[360px] border-0"
+                        allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                        allowFullScreen
+                      />
+                    );
+                  }
+                  return (
+                    <video
+                      src={selectedVideo.videoUrl}
+                      controls
+                      loop={loopMode}
+                      className="w-full h-full"
+                    />
+                  );
+                })()
               ) : (
                 <div className="p-6 text-center max-w-md space-y-4">
                   <Lock className="w-10 h-10 text-[#E50914] mx-auto" />
