@@ -163,6 +163,350 @@ type HomeCardItem = VideoItem & {
   _seriesDescription?: string;
 };
 
+
+function hasCommunityPlanAccess(user: any): boolean {
+  if (!user) return false;
+  if (user.role === "ADMIN" || user.isAdmin) return true;
+  const sub = user.subscription || user.plan || {};
+  if (
+    user.hasCommunity === true ||
+    user.communityAccess === true ||
+    user.includeCommunity === true ||
+    sub.hasCommunity === true ||
+    sub.community === true ||
+    sub.includeCommunity === true
+  ) {
+    return true;
+  }
+  const list = [
+    ...(Array.isArray(user.features) ? user.features : []),
+    ...(Array.isArray(sub.features) ? sub.features : []),
+  ].map((x: any) => String(x).toLowerCase());
+  if (list.some((f) => f.includes("communaut") || f.includes("community"))) {
+    return true;
+  }
+  const planName = String(
+    user.planName || user.plan || sub.name || sub.code || sub.tier || ""
+  ).toLowerCase();
+  if (planName.includes("communaut") || planName.includes("community") || planName.includes("pro") || planName.includes("vip")) {
+    return true;
+  }
+  return user.subscriptionStatus === "ACTIVE" && Boolean(user.communityEnabled);
+}
+
+
+function ModalCommunityFeed({
+  videoId,
+  currentUser,
+  onOpenCheckout,
+}: {
+  videoId: string;
+  currentUser: any;
+  onOpenCheckout?: () => void;
+}) {
+  const [posts, setPosts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<"recent" | "popular">("recent");
+  const [showForm, setShowForm] = useState(false);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+
+  const canAccess = hasCommunityPlanAccess(currentUser);
+
+  const loadPosts = async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/community", { cache: "no-store" });
+      if (!res.ok) throw new Error("Impossible de charger la communauté");
+      const data = await res.json();
+      const raw = Array.isArray(data) ? data : (data.posts || data.items || data.creations || []);
+      const filteredByVideo = videoId
+        ? raw.filter((item: any) => !item.videoId || item.videoId === videoId)
+        : raw;
+      setPosts(filteredByVideo.length > 0 ? filteredByVideo : raw);
+    } catch (e: any) {
+      setErrorMsg(e?.message || "Erreur de chargement");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (canAccess) {
+      loadPosts();
+    }
+  }, [videoId, canAccess]);
+
+  if (!canAccess) {
+    return (
+      <div className="rounded-xl border border-[#E50914]/40 bg-[#171a1e] p-5 space-y-3">
+        <p className="text-xs uppercase tracking-wider text-[#E50914] font-semibold">
+          Option Communauté requise
+        </p>
+        <h4 className="text-base font-bold text-white">
+          Le Fil des créations est réservé aux membres avec l'option Communauté
+        </h4>
+        <p className="text-sm text-neutral-300">
+          Activez l'option Communauté sur votre abonnement pour publier vos réalisations, liker et commenter.
+        </p>
+        {onOpenCheckout && (
+          <button
+            type="button"
+            onClick={onOpenCheckout}
+            className="px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#c40812] text-sm font-semibold text-white transition cursor-pointer"
+          >
+            Voir les options d'abonnement
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const visiblePosts = [...posts]
+    .filter((p) => {
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return (
+        String(p.title || "").toLowerCase().includes(q) ||
+        String(p.content || p.body || p.description || "").toLowerCase().includes(q) ||
+        String(p.author?.name || p.user?.name || "").toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (sort === "popular") {
+        const la = (a.likesCount ?? a._count?.likes ?? (Array.isArray(a.likes) ? a.likes.length : 0)) || 0;
+        const lb = (b.likesCount ?? b._count?.likes ?? (Array.isArray(b.likes) ? b.likes.length : 0)) || 0;
+        return lb - la;
+      }
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    });
+
+  const handleCreatePost = async (e: any) => {
+    e.preventDefault();
+    if (!title.trim() && !body.trim()) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/community", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim() || "Création",
+          content: body.trim(),
+          body: body.trim(),
+          imageUrl: imageUrl.trim() || undefined,
+          videoId,
+        }),
+      });
+      if (!res.ok) throw new Error("Publication impossible");
+      setTitle("");
+      setBody("");
+      setImageUrl("");
+      setShowForm(false);
+      await loadPosts();
+    } catch (e: any) {
+      setErrorMsg(e?.message || "Erreur lors de la publication");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleLike = async (postId: string) => {
+    try {
+      await fetch(`/api/community/${postId}/like`, { method: "POST" });
+      await loadPosts();
+    } catch {}
+  };
+
+  const handleComment = async (postId: string) => {
+    const text = (commentDrafts[postId] || "").trim();
+    if (!text) return;
+    try {
+      await fetch(`/api/community/${postId}/comment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: text, text }),
+      });
+      setCommentDrafts((prev) => ({ ...prev, [postId]: "" }));
+      await loadPosts();
+    } catch {}
+  };
+
+  const totalLikes = posts.reduce(
+    (acc, p) => acc + ((p.likesCount ?? p._count?.likes ?? (Array.isArray(p.likes) ? p.likes.length : 0)) || 0),
+    0
+  );
+  const totalComments = posts.reduce(
+    (acc, p) => acc + ((p.commentsCount ?? p._count?.comments ?? (Array.isArray(p.comments) ? p.comments.length : 0)) || 0),
+    0
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#171a1e] p-4">
+        <div>
+          <p className="text-[11px] uppercase tracking-wider text-[#E50914] font-semibold">
+            Communauté Netfcouture
+          </p>
+          <h4 className="text-lg font-bold text-white">Fil des créations</h4>
+          <p className="text-xs text-neutral-400">
+            {posts.length} créations • {totalLikes} likes • {totalComments} commentaires
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowForm((v) => !v)}
+          className="px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#c40812] text-xs sm:text-sm font-semibold text-white transition cursor-pointer"
+        >
+          {showForm ? "Fermer" : "+ Nouvelle publication"}
+        </button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={handleCreatePost} className="rounded-xl border border-white/10 bg-[#14171a] p-4 space-y-3">
+          <input
+            type="text"
+            placeholder="Titre de votre création..."
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-sm text-white"
+          />
+          <textarea
+            rows={3}
+            placeholder="Partagez votre tissu, ajustements ou retours..."
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-sm text-white"
+          />
+          <input
+            type="url"
+            placeholder="URL photo (optionnel)"
+            value={imageUrl}
+            onChange={(e) => setImageUrl(e.target.value)}
+            className="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-sm text-white"
+          />
+          <button
+            type="submit"
+            disabled={submitting}
+            className="px-4 py-2 rounded-lg bg-[#E50914] disabled:opacity-50 text-xs sm:text-sm font-semibold text-white cursor-pointer"
+          >
+            {submitting ? "Publication..." : "Publier"}
+          </button>
+        </form>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Rechercher une création, un tissu, une couturière..."
+          className="flex-1 min-w-[220px] rounded-lg bg-[#171a1e] border border-white/10 px-3.5 py-2 text-sm text-white"
+        />
+        <div className="flex rounded-lg overflow-hidden border border-white/10">
+          <button
+            type="button"
+            onClick={() => setSort("recent")}
+            className={`px-3 py-2 text-xs font-semibold cursor-pointer ${sort === "recent" ? "bg-[#E50914] text-white" : "bg-[#171a1e] text-neutral-300"}`}
+          >
+            Récents
+          </button>
+          <button
+            type="button"
+            onClick={() => setSort("popular")}
+            className={`px-3 py-2 text-xs font-semibold cursor-pointer ${sort === "popular" ? "bg-[#E50914] text-white" : "bg-[#171a1e] text-neutral-300"}`}
+          >
+            Populaires
+          </button>
+        </div>
+      </div>
+
+      {errorMsg && <p className="text-xs text-red-400">{errorMsg}</p>}
+      {loading && <p className="text-xs text-neutral-400">Chargement des créations...</p>}
+
+      <div className="space-y-3">
+        {visiblePosts.map((post, idx) => {
+          const authorName = post.author?.name || post.user?.name || post.authorName || "Membre";
+          const likesCount = post.likesCount ?? post._count?.likes ?? (Array.isArray(post.likes) ? post.likes.length : 0);
+          const commentsCount = post.commentsCount ?? post._count?.comments ?? (Array.isArray(post.comments) ? post.comments.length : 0);
+          const img = post.imageUrl || post.image || post.photoUrl;
+          return (
+            <article key={post.id || idx} className="rounded-xl border border-white/10 bg-[#171a1e] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-[#E50914] text-white text-xs font-bold flex items-center justify-center">
+                    {String(authorName).charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-white">{authorName}</p>
+                    <p className="text-[11px] text-neutral-400">
+                      {post.createdAt ? new Date(post.createdAt).toLocaleDateString("fr-FR") : "Communauté"}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs text-neutral-400">
+                  {post.views ?? post.viewsCount ?? 0} vues
+                </span>
+              </div>
+
+              {post.title && <h5 className="text-sm font-bold text-white">{post.title}</h5>}
+              {(post.content || post.body || post.description) && (
+                <p className="text-sm text-neutral-200 whitespace-pre-line">
+                  {post.content || post.body || post.description}
+                </p>
+              )}
+              {img && (
+                <img
+                  src={img}
+                  alt={post.title || "Création communautaire"}
+                  className="w-full max-h-96 object-cover rounded-lg border border-white/10"
+                />
+              )}
+
+              <div className="flex items-center gap-4 pt-1 text-xs text-neutral-300">
+                <button
+                  type="button"
+                  onClick={() => handleLike(post.id)}
+                  className="hover:text-[#E50914] transition cursor-pointer"
+                >
+                  ♥ {likesCount} likes
+                </button>
+                <span>💬 {commentsCount} commentaires</span>
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  value={commentDrafts[post.id] || ""}
+                  onChange={(e) => setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))}
+                  placeholder="Ajouter un commentaire..."
+                  className="flex-1 rounded-lg bg-black/40 border border-white/10 px-3 py-1.5 text-xs text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleComment(post.id)}
+                  className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white cursor-pointer"
+                >
+                  Envoyer
+                </button>
+              </div>
+            </article>
+          );
+        })}
+        {!loading && visiblePosts.length === 0 && (
+          <p className="text-sm text-neutral-400">Aucune publication pour le moment.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function groupHomeCardsBySeries(items: VideoItem[]): HomeCardItem[] {
   const seenSeries = new Set<string>();
   const result: HomeCardItem[] = [];
@@ -1137,15 +1481,10 @@ export default function NetfcoutureHome() {
                   )}
 
                   {activeModalTab === "community" && (
-                    <div className="space-y-3">
-                      <h3 className="text-base font-bold text-white">Communauté</h3>
-                      <div className="rounded-xl border border-white/10 bg-[#171a1e] p-4 space-y-2">
-        <p className="text-sm font-medium text-white">Galerie de la communauté</p>
-        <p className="text-xs text-neutral-400">
-          Partagez vos photos et retours sur cette formation depuis la section Communauté du site.
-        </p>
-      </div>
-                    </div>
+                    <ModalCommunityFeed
+                      videoId={selectedVideo.id}
+                      currentUser={null}
+                    />
                   )}
                 </div>
               </div>
