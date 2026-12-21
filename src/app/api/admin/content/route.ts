@@ -3,6 +3,16 @@ import { prisma } from "@/lib/prisma";
 import { getAdminSecret, getSessionFromCookies } from "@/lib/auth";
 
 
+
+function normalizeCategory(raw?: unknown): string {
+  const v = String(raw || "").trim();
+  const lower = v.toLowerCase();
+  if (lower === "formation" || lower === "formations") return "Formation";
+  if (lower === "emission" || lower === "emissions" || lower === "émission" || lower === "émissions") return "Emission";
+  if (lower === "concours") return "Concours";
+  return v || "Formation";
+}
+
 async function isAdminAuthorized(req: NextRequest): Promise<boolean> {
   const secret = req.headers.get("x-admin-secret");
   if (secret && secret === getAdminSecret()) return true;
@@ -43,7 +53,7 @@ export async function POST(req: NextRequest) {
         data: {
           title,
           description: body.description ? String(body.description) : "",
-          category: String(body.category || "Couture"),
+          category: normalizeCategory(body.category),
           coverImage: body.coverImage ? String(body.coverImage) : null,
           introVideo: body.introVideo ? String(body.introVideo) : null,
           isFeatured: Boolean(body.isFeatured),
@@ -62,7 +72,7 @@ export async function POST(req: NextRequest) {
       data: {
         title,
         description: body.description ? String(body.description) : "",
-        category: String(body.category || "Couture"),
+        category: normalizeCategory(body.category),
         thumbnail: body.thumbnailUrl ? String(body.thumbnailUrl).trim() : "/uploads/default-thumb.jpg",
         thumbnailUrl: body.thumbnailUrl ? String(body.thumbnailUrl) : null,
         videoUrl,
@@ -109,7 +119,7 @@ export async function PATCH(req: NextRequest) {
         data: {
           title,
           description: body.description !== undefined ? String(body.description) : "",
-          category: String(body.category || "Couture"),
+          category: normalizeCategory(body.category),
           coverImage: body.coverImage ? String(body.coverImage).trim() : null,
           introVideo: body.introVideo ? String(body.introVideo).trim() : null,
           isFeatured: Boolean(body.isFeatured),
@@ -137,7 +147,7 @@ export async function PATCH(req: NextRequest) {
       data: {
         title,
         description: body.description !== undefined ? String(body.description) : "",
-        category: String(body.category || "Couture"),
+        category: normalizeCategory(body.category),
         level: body.level ? String(body.level).trim() : "Debutant",
         thumbnail: thumb,
         thumbnailUrl: body.thumbnailUrl ? String(body.thumbnailUrl).trim() : null,

@@ -93,7 +93,7 @@ export default function AdminDashboard() {
         setSavingMsg('Erreur : ' + (data?.error || 'HTTP ' + res.status));
         return;
       }
-      setVideoForm({ title: '', description: '', category: 'Couture', thumbnailUrl: '', videoUrl: '', introVideoUrl: '', patternPdfUrl: '', level: 'Debutant', durationSec: 600, seriesId: '', episodeNumber: 1 });
+      setVideoForm({ title: '', description: '', category: 'Formation', thumbnailUrl: '', videoUrl: '', introVideoUrl: '', patternPdfUrl: '', level: 'Debutant', durationSec: 600, seriesId: '', episodeNumber: 1 });
       setSavingMsg('Video publiee avec succes.');
       await loadAll();
     } catch (err) {
@@ -504,6 +504,11 @@ export default function AdminDashboard() {
                     }}
                   />
                 </label>
+                {videoForm.thumbnailUrl && (
+                  <div className="mt-2 rounded-lg overflow-hidden border border-white/10 bg-black aspect-video max-h-40">
+                    <img src={videoForm.thumbnailUrl} alt="Apercu vignette / banniere video" className="w-full h-full object-cover" />
+                  </div>
+                )}
                 <input placeholder="URL patron PDF" value={videoForm.patternPdfUrl} onChange={(e) => setVideoForm({ ...videoForm, patternPdfUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <select value={videoForm.seriesId} onChange={(e) => setVideoForm({ ...videoForm, seriesId: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm">
                   <option value="">Video unique (hors serie)</option>
