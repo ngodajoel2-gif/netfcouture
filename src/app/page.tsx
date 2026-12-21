@@ -164,50 +164,70 @@ type HomeCardItem = VideoItem & {
 };
 
 
-function hasCommunityPlanAccess(user: any): boolean {
-  if (!user) return false;
-  if (user.role === "ADMIN" || user.isAdmin === true) return true;
+type PlanEntitlements = {
+  isAuthenticated: boolean;
+  isActiveSub: boolean;
+  canWatchVideos: boolean;
+  canDownloadPatterns: boolean;
+  canAccessCommunity: boolean;
+  adFree: boolean;
+};
+
+function resolvePlanEntitlements(user: any): PlanEntitlements {
+  if (!user) {
+    return {
+      isAuthenticated: false,
+      isActiveSub: false,
+      canWatchVideos: false,
+      canDownloadPatterns: false,
+      canAccessCommunity: false,
+      adFree: false,
+    };
+  }
+
+  if (user.role === "ADMIN" || user.isAdmin === true) {
+    return {
+      isAuthenticated: true,
+      isActiveSub: true,
+      canWatchVideos: true,
+      canDownloadPatterns: true,
+      canAccessCommunity: true,
+      adFree: true,
+    };
+  }
 
   const sub = user.subscription || user.activeSubscription || user.plan || {};
   const status = String(
     user.subscriptionStatus || sub.status || user.status || ""
   ).toUpperCase();
-  const isActive =
+  const isActiveSub =
     status === "ACTIVE" ||
     status === "TRIALING" ||
     user.isSubscribed === true ||
     user.hasActiveSubscription === true ||
     sub.active === true;
 
-  if (!isActive) return false;
-
-  // Flags explicites d'option Communauté
-  if (
-    user.hasCommunity === true ||
-    user.communityAccess === true ||
-    user.includeCommunity === true ||
-    user.communityEnabled === true ||
-    sub.hasCommunity === true ||
-    sub.community === true ||
-    sub.includeCommunity === true ||
-    sub.communityEnabled === true
-  ) {
-    return true;
+  if (!isActiveSub) {
+    return {
+      isAuthenticated: true,
+      isActiveSub: false,
+      canWatchVideos: false,
+      canDownloadPatterns: false,
+      canAccessCommunity: false,
+      adFree: false,
+    };
   }
 
-  // Options / addons / features explicites
-  const arrays = [
-    user.features,
-    user.addons,
-    user.options,
-    user.entitlements,
-    sub.features,
-    sub.addons,
-    sub.options,
-    sub.entitlements,
-  ];
-  const tokens = arrays
-    .flatMap((a) => (Array.isArray(a) ? a : []))
+  const tokens = [
+    ...(Array.isArray(user.features) ? user.features : []),
+    ...(Array.isArray(user.addons) ? user.addons : []),
+    ...(Array.isArray(user.options) ? user.options : []),
+    ...(Array.isArray(user.entitlements) ? user.entitlements : []),
+    ...(Array.isArray(sub.features) ? sub.features : []),
+    ...(Array.isArray(sub.addons) ? sub.addons : []),
+    ...(Array.isArray(sub.options) ? sub.options : []),
+    ...(Array.isArray(sub.entitlements) ? sub.entitlements : []),
+  ]
     .map((x: any) =>
       typeof x === "string"
         ? x
@@ -215,25 +235,53 @@ function hasCommunityPlanAccess(user: any): boolean {
     )
     .map((x: string) => x.toLowerCase());
 
-  if (tokens.some((t) => t.includes("communaut") || t.includes("community"))) {
-    return true;
-  }
+  const hasToken = (patterns: string[]) =>
+    tokens.some((t) => patterns.some((pat) => t.includes(pat)));
 
-  // Nom de plan explicite incluant Communauté (pas de fallback générique)
-  const planText = [
-    user.planName,
-    user.planCode,
-    typeof user.plan === "string" ? user.plan : "",
-    sub.name,
-    sub.code,
-    sub.tier,
-    sub.planName,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+  const canWatchVideos =
+    user.hasVideos === true ||
+    user.canWatchVideos === true ||
+    sub.hasVideos === true ||
+    sub.videos === true ||
+    hasToken(["video", "formation", "netfcouture", "cours", "stream"]);
 
-  return planText.includes("communaut") || planText.includes("community");
+  const canDownloadPatterns =
+    user.hasPatterns === true ||
+    user.canDownloadPatterns === true ||
+    sub.hasPatterns === true ||
+    sub.patterns === true ||
+    hasToken(["patron", "pattern", "pdf", "ressource"]);
+
+  const canAccessCommunity =
+    user.hasCommunity === true ||
+    user.communityAccess === true ||
+    user.includeCommunity === true ||
+    user.communityEnabled === true ||
+    sub.hasCommunity === true ||
+    sub.community === true ||
+    sub.includeCommunity === true ||
+    sub.communityEnabled === true ||
+    hasToken(["communaut", "community"]);
+
+  const adFree =
+    user.adFree === true ||
+    user.noAds === true ||
+    sub.adFree === true ||
+    sub.noAds === true ||
+    hasToken(["sans pub", "ad-free", "adfree", "no_ads", "no-ads"]);
+
+  return {
+    isAuthenticated: true,
+    isActiveSub: true,
+    canWatchVideos,
+    canDownloadPatterns,
+    canAccessCommunity,
+    adFree,
+  };
+}
+
+function hasCommunityPlanAccess(user: any): boolean {
+  return resolvePlanEntitlements(user).canAccessCommunity;
 }
 
 function ModalCommunityFeed({
@@ -274,7 +322,8 @@ function ModalCommunityFeed({
     currentUser && fetchedUser
       ? { ...fetchedUser, ...currentUser, subscription: currentUser.subscription || fetchedUser.subscription || fetchedUser.plan }
       : (currentUser || fetchedUser);
-  const canAccess = hasCommunityPlanAccess(effectiveUser);
+  const entitlements = resolvePlanEntitlements(effectiveUser);
+  const canAccess = entitlements.canAccessCommunity;
 
   const loadPosts = async () => {
     setLoading(true);
@@ -698,6 +747,28 @@ export default function NetfcoutureHome() {
   }
 
   const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
+  const [planEntitlements, setPlanEntitlements] = useState<PlanEntitlements>({
+    isAuthenticated: false,
+    isActiveSub: false,
+    canWatchVideos: false,
+    canDownloadPatterns: false,
+    canAccessCommunity: false,
+    adFree: false,
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled) return;
+        const u = d?.user || d?.me || d || null;
+        setPlanEntitlements(resolvePlanEntitlements(u));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   const [activeModalTab, setActiveModalTab] = useState<"about" | "patterns" | "supplies" | "community">("about");
   const [activeTab, setActiveTab] = useState<'patterns' | 'supplies' | 'community'>('patterns');
   const [loopMode, setLoopMode] = useState(false);
@@ -1354,6 +1425,30 @@ export default function NetfcoutureHome() {
                 <div className="lg:col-span-8 bg-black flex flex-col justify-center">
                   <div className="bg-black aspect-video w-full relative flex items-center justify-center">
                     {(() => {
+                      if (!planEntitlements.canWatchVideos) {
+                        return (
+                          <div className="p-6 text-center space-y-3 max-w-md mx-auto">
+                            <p className="text-xs uppercase tracking-wider text-[#E50914] font-semibold">
+                              Option Vidéos &amp; Formations requise
+                            </p>
+                            <h3 className="text-lg font-bold text-white">
+                              Abonnement actif requis pour visionner cette série
+                            </h3>
+                            <p className="text-xs text-neutral-300">
+                              Activez l'option Vidéos &amp; Formations sur votre formule pour débloquer la lecture.
+                            </p>
+                            {typeof setPlanModalOpen === "function" && (
+                              <button
+                                type="button"
+                                onClick={() => setPlanModalOpen(true)}
+                                className="px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#c40812] text-sm font-semibold text-white cursor-pointer"
+                              >
+                                Choisir / Mettre à jour ma formule
+                              </button>
+                            )}
+                          </div>
+                        );
+                      }
                       const streamSrc = getCloudflareStreamIframeUrl(selectedVideo.videoUrl);
                       if (streamSrc) {
                         return (
@@ -1487,6 +1582,15 @@ export default function NetfcoutureHome() {
                   )}
 
                   {activeModalTab === "patterns" && (() => {
+                    if (!planEntitlements.canDownloadPatterns) {
+                      return (
+                        <div className="rounded-xl border border-[#E50914]/40 bg-[#171a1e] p-5 space-y-3">
+                          <p className="text-xs uppercase tracking-wider text-[#E50914] font-semibold">Option Patrons &amp; Ressources PDF requise</p>
+                          <h4 className="text-base font-bold text-white">Téléchargement réservé aux membres avec l'option Patrons &amp; Ressources PDF</h4>
+                          <p className="text-sm text-neutral-300">Ajoutez cette option à votre abonnement pour accéder aux patrons et fiches techniques.</p>
+                        </div>
+                      );
+                    }
                     const anyVid = selectedVideo as VideoItem & {
                       resources?: Array<{ id?: string; title?: string; name?: string; fileUrl?: string; url?: string }>;
                       downloads?: Array<{ id?: string; title?: string; name?: string; fileUrl?: string; url?: string }>;
