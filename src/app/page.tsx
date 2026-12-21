@@ -585,7 +585,7 @@ export default function NetfcoutureHome() {
         <section>
           <h2 className="text-2xl font-bold mb-5">Tendances et Formations a la une</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {catalog.map((item) => (
+            {groupHomeCardsBySeries(catalog).map((item) => (
               <div
                 key={item.id}
                 onClick={() => {
