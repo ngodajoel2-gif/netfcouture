@@ -84,6 +84,80 @@ export async function POST(req: NextRequest) {
   }
 }
 
+
+export async function PATCH(req: NextRequest) {
+  try {
+    if (!(await isAdminAuthorized(req))) {
+      return NextResponse.json({ error: "Acces refuse (compte ADMIN requis)" }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const id = String(body?.id || "").trim();
+    const type = body?.type === "series" ? "series" : "video";
+    if (!id) {
+      return NextResponse.json({ error: "id requis pour la modification." }, { status: 400 });
+    }
+
+    const db = prisma as any;
+
+    if (type === "series") {
+      const title = String(body.title || "").trim();
+      if (!title) return NextResponse.json({ error: "Titre de serie requis." }, { status: 400 });
+
+      const series = await db.series.update({
+        where: { id },
+        data: {
+          title,
+          description: body.description !== undefined ? String(body.description) : "",
+          category: String(body.category || "Couture"),
+          coverImage: body.coverImage ? String(body.coverImage).trim() : null,
+          introVideo: body.introVideo ? String(body.introVideo).trim() : null,
+          isFeatured: Boolean(body.isFeatured),
+        },
+      });
+      return NextResponse.json({ ok: true, series });
+    }
+
+    const title = String(body.title || "").trim();
+    const videoUrl = String(body.videoUrl || "").trim();
+    if (!title || !videoUrl) {
+      return NextResponse.json({ error: "Titre et URL/UID video requis." }, { status: 400 });
+    }
+
+    const thumb = body.thumbnailUrl
+      ? String(body.thumbnailUrl).trim()
+      : body.thumbnail
+      ? String(body.thumbnail).trim()
+      : "/uploads/default-thumb.jpg";
+
+    const seriesId = body.seriesId ? String(body.seriesId) : null;
+
+    const video = await db.video.update({
+      where: { id },
+      data: {
+        title,
+        description: body.description !== undefined ? String(body.description) : "",
+        category: String(body.category || "Couture"),
+        level: body.level ? String(body.level).trim() : "Debutant",
+        thumbnail: thumb,
+        thumbnailUrl: body.thumbnailUrl ? String(body.thumbnailUrl).trim() : null,
+        videoUrl,
+        introVideoUrl: body.introVideoUrl ? String(body.introVideoUrl).trim() : null,
+        patternPdfUrl: body.patternPdfUrl ? String(body.patternPdfUrl).trim() : null,
+        durationSec: Math.max(0, Number(body.durationSec || 0)),
+        isStandalone: seriesId ? false : true,
+        seriesId,
+        episodeNumber: seriesId ? Math.max(1, Number(body.episodeNumber || 1)) : null,
+      },
+    });
+
+    return NextResponse.json({ ok: true, video });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Erreur serveur lors de la modification.";
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
+}
+
 export async function DELETE(req: NextRequest) {
   if (!(await isAdminAuthorized(req))) {
     return NextResponse.json({ error: "Acces refuse" }, { status: 403 });

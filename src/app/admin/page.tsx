@@ -32,6 +32,8 @@ export default function AdminDashboard() {
   const [seriesForm, setSeriesForm] = useState({ title: '', description: '', category: 'Couture', coverImage: '', introVideo: '' });
   const [videoForm, setVideoForm] = useState({ title: '', description: '', category: 'Couture', thumbnailUrl: '', videoUrl: '', introVideoUrl: '', patternPdfUrl: '', level: 'Debutant', durationSec: 600, seriesId: '', episodeNumber: 1 });
   const [savingMsg, setSavingMsg] = useState<string | null>(null);
+  const [editingSeries, setEditingSeries] = useState<any | null>(null);
+  const [editingVideo, setEditingVideo] = useState<any | null>(null);
 
   async function loadAll() {
     const res = await fetch('/api/admin/overview', { credentials: 'include' });
@@ -102,6 +104,54 @@ export default function AdminDashboard() {
   async function deleteCommunityPost(id: string) {
     await fetch('/api/admin/community?id=' + id, { method: 'DELETE', credentials: 'include' });
     loadAll();
+  }
+
+  async function saveSeriesEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingSeries?.id) return;
+    setSavingMsg("Mise a jour de la serie...");
+    try {
+      const res = await fetch("/api/admin/content", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...editingSeries, type: "series" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSavingMsg("Erreur : " + (data?.error || "HTTP " + res.status));
+        return;
+      }
+      setEditingSeries(null);
+      setSavingMsg("Serie mise a jour.");
+      await loadAll();
+    } catch (err) {
+      setSavingMsg("Erreur reseau : " + (err instanceof Error ? err.message : "inconnue"));
+    }
+  }
+
+  async function saveVideoEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingVideo?.id) return;
+    setSavingMsg("Mise a jour de la video...");
+    try {
+      const res = await fetch("/api/admin/content", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...editingVideo, type: "video" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSavingMsg("Erreur : " + (data?.error || "HTTP " + res.status));
+        return;
+      }
+      setEditingVideo(null);
+      setSavingMsg("Video mise a jour.");
+      await loadAll();
+    } catch (err) {
+      setSavingMsg("Erreur reseau : " + (err instanceof Error ? err.message : "inconnue"));
+    }
   }
 
   async function deleteItem(type: 'series' | 'video', id: string) {
@@ -474,10 +524,145 @@ export default function AdminDashboard() {
                     <span className="ml-2 text-xs text-neutral-400">{v.series ? `Serie: ${v.series.title}` : 'Unique'}</span>
                     {v.patternPdfUrl && <span className="ml-2 text-xs text-[#E50914]">+ Patron PDF</span>}
                   </div>
-                  <button onClick={() => deleteItem('video', v.id)} className="text-xs text-neutral-400 hover:text-[#E50914]">Supprimer</button>
+                  <div className="flex items-center gap-3 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setEditingVideo({
+                            id: v.id,
+                            title: v.title || "",
+                            description: v.description || "",
+                            category: v.category || "Couture",
+                            level: v.level || "Debutant",
+                            thumbnailUrl: v.thumbnailUrl || v.thumbnail || "",
+                            videoUrl: v.videoUrl || "",
+                            introVideoUrl: v.introVideoUrl || "",
+                            patternPdfUrl: v.patternPdfUrl || "",
+                            durationSec: v.durationSec ?? 600,
+                            seriesId: v.seriesId || "",
+                            episodeNumber: v.episodeNumber ?? 1,
+                          })}
+                          className="text-xs text-amber-300 hover:text-amber-200 underline cursor-pointer"
+                        >
+                          Modifier
+                        </button>
+                        <button onClick={() => deleteItem('video', v.id)} className="text-xs text-neutral-400 hover:text-[#E50914]">Supprimer</button>
+                      </div>
                 </div>
               ))}
             </div>
+<div className="bg-[#141414] border border-white/10 rounded-xl p-5 space-y-3">
+              <h3 className="font-bold text-sm uppercase tracking-wider text-neutral-300">
+                SERIES EN LIGNE ({content.series?.length || 0})
+              </h3>
+              <div className="space-y-2">
+                {(content.series || []).map((sr: any) => (
+                  <div key={sr.id} className="flex flex-wrap items-center justify-between gap-3 bg-black/50 border border-white/10 rounded-lg px-4 py-3">
+                    <div>
+                      <p className="font-semibold text-sm text-white">{sr.title}</p>
+                      <p className="text-xs text-neutral-400">
+                        {sr.category || "Couture"} · {sr._count?.videos ?? 0} episode(s)
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setEditingSeries({
+                          id: sr.id,
+                          title: sr.title || "",
+                          description: sr.description || "",
+                          category: sr.category || "Couture",
+                          coverImage: sr.coverImage || "",
+                          introVideo: sr.introVideo || "",
+                          isFeatured: Boolean(sr.isFeatured),
+                        })}
+                        className="text-xs text-amber-300 hover:text-amber-200 underline cursor-pointer"
+                      >
+                        Modifier
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteItem("series", sr.id)}
+                        className="text-xs text-red-400 hover:text-red-300 underline cursor-pointer"
+                      >
+                        Supprimer
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {editingSeries && (
+              <form onSubmit={saveSeriesEdit} className="bg-[#18181b] border border-amber-400/40 rounded-xl p-5 space-y-3">
+                <h3 className="font-bold text-base text-amber-300">Modifier la serie : {editingSeries.title}</h3>
+                <input required placeholder="Titre" value={editingSeries.title} onChange={(e) => setEditingSeries({ ...editingSeries, title: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <input placeholder="Categorie" value={editingSeries.category} onChange={(e) => setEditingSeries({ ...editingSeries, category: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <input placeholder="URL image principale" value={editingSeries.coverImage} onChange={(e) => setEditingSeries({ ...editingSeries, coverImage: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <label className="inline-flex items-center gap-2 text-xs text-neutral-300 bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-md cursor-pointer">
+                  <span>Uploader une nouvelle image de serie</span>
+                  <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    try {
+                      setSavingMsg("Upload image serie...");
+                      const url = await uploadAdminImage(f);
+                      setEditingSeries((prev: any) => ({ ...prev, coverImage: url }));
+                      setSavingMsg("Image serie uploadee.");
+                    } catch (err) {
+                      setSavingMsg("Erreur : " + (err instanceof Error ? err.message : "upload"));
+                    }
+                  }} />
+                </label>
+                <input placeholder="URL video d'intro / UID" value={editingSeries.introVideo} onChange={(e) => setEditingSeries({ ...editingSeries, introVideo: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <textarea placeholder="Description" value={editingSeries.description} onChange={(e) => setEditingSeries({ ...editingSeries, description: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" rows={3} />
+                <div className="flex gap-3">
+                  <button type="submit" className="bg-[#E50914] hover:bg-[#b80710] px-4 py-2 rounded-md text-sm font-semibold cursor-pointer">Enregistrer la serie</button>
+                  <button type="button" onClick={() => setEditingSeries(null)} className="bg-white/10 hover:bg-white/15 px-4 py-2 rounded-md text-sm cursor-pointer">Annuler</button>
+                </div>
+              </form>
+            )}
+
+            {editingVideo && (
+              <form onSubmit={saveVideoEdit} className="bg-[#18181b] border border-amber-400/40 rounded-xl p-5 space-y-3">
+                <h3 className="font-bold text-base text-amber-300">Modifier la video : {editingVideo.title}</h3>
+                <input required placeholder="Titre" value={editingVideo.title} onChange={(e) => setEditingVideo({ ...editingVideo, title: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <input required placeholder="URL video / Stream UID" value={editingVideo.videoUrl} onChange={(e) => setEditingVideo({ ...editingVideo, videoUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <input placeholder="URL miniature" value={editingVideo.thumbnailUrl} onChange={(e) => setEditingVideo({ ...editingVideo, thumbnailUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <label className="inline-flex items-center gap-2 text-xs text-neutral-300 bg-white/10 hover:bg-white/15 px-3 py-1.5 rounded-md cursor-pointer">
+                  <span>Uploader une nouvelle miniature</span>
+                  <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    try {
+                      setSavingMsg("Upload miniature...");
+                      const url = await uploadAdminImage(f);
+                      setEditingVideo((prev: any) => ({ ...prev, thumbnailUrl: url }));
+                      setSavingMsg("Miniature uploadee.");
+                    } catch (err) {
+                      setSavingMsg("Erreur : " + (err instanceof Error ? err.message : "upload"));
+                    }
+                  }} />
+                </label>
+                <input placeholder="Lien Google Drive patron PDF" value={editingVideo.patternPdfUrl} onChange={(e) => setEditingVideo({ ...editingVideo, patternPdfUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input placeholder="Categorie" value={editingVideo.category} onChange={(e) => setEditingVideo({ ...editingVideo, category: e.target.value })} className="bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                  <input placeholder="Niveau" value={editingVideo.level} onChange={(e) => setEditingVideo({ ...editingVideo, level: e.target.value })} className="bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                  <input type="number" min={1} placeholder="N° episode" value={editingVideo.episodeNumber} onChange={(e) => setEditingVideo({ ...editingVideo, episodeNumber: Number(e.target.value) })} className="bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                </div>
+                <select value={editingVideo.seriesId} onChange={(e) => setEditingVideo({ ...editingVideo, seriesId: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm">
+                  <option value="">Video unique (hors serie)</option>
+                  {(content.series || []).map((sr: any) => (
+                    <option key={sr.id} value={sr.id}>Serie : {sr.title}</option>
+                  ))}
+                </select>
+                <textarea placeholder="Description" value={editingVideo.description} onChange={(e) => setEditingVideo({ ...editingVideo, description: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" rows={3} />
+                <div className="flex gap-3">
+                  <button type="submit" className="bg-[#E50914] hover:bg-[#b80710] px-4 py-2 rounded-md text-sm font-semibold cursor-pointer">Enregistrer la video</button>
+                  <button type="button" onClick={() => setEditingVideo(null)} className="bg-white/10 hover:bg-white/15 px-4 py-2 rounded-md text-sm cursor-pointer">Annuler</button>
+                </div>
+              </form>
+            )}
+
           </div>
         )}
       </main>
