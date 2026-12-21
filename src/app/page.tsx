@@ -172,8 +172,16 @@ function hasCommunityPlanAccess(user: any): boolean {
   const status = String(
     user.subscriptionStatus || sub.status || user.status || ""
   ).toUpperCase();
-  const isActiveSub = status === "ACTIVE" || status === "TRIALING" || user.isSubscribed === true || user.hasActiveSubscription === true;
+  const isActive =
+    status === "ACTIVE" ||
+    status === "TRIALING" ||
+    user.isSubscribed === true ||
+    user.hasActiveSubscription === true ||
+    sub.active === true;
 
+  if (!isActive) return false;
+
+  // Flags explicites d'option Communauté
   if (
     user.hasCommunity === true ||
     user.communityAccess === true ||
@@ -187,6 +195,7 @@ function hasCommunityPlanAccess(user: any): boolean {
     return true;
   }
 
+  // Options / addons / features explicites
   const arrays = [
     user.features,
     user.addons,
@@ -197,19 +206,24 @@ function hasCommunityPlanAccess(user: any): boolean {
     sub.options,
     sub.entitlements,
   ];
-  const flatTokens = arrays
+  const tokens = arrays
     .flatMap((a) => (Array.isArray(a) ? a : []))
-    .map((x: any) => (typeof x === "string" ? x : (x?.code || x?.key || x?.name || x?.slug || "")))
+    .map((x: any) =>
+      typeof x === "string"
+        ? x
+        : String(x?.code || x?.key || x?.name || x?.slug || "")
+    )
     .map((x: string) => x.toLowerCase());
 
-  if (flatTokens.some((t) => t.includes("communaut") || t.includes("community"))) {
+  if (tokens.some((t) => t.includes("communaut") || t.includes("community"))) {
     return true;
   }
 
+  // Nom de plan explicite incluant Communauté (pas de fallback générique)
   const planText = [
     user.planName,
     user.planCode,
-    user.plan,
+    typeof user.plan === "string" ? user.plan : "",
     sub.name,
     sub.code,
     sub.tier,
@@ -219,18 +233,7 @@ function hasCommunityPlanAccess(user: any): boolean {
     .join(" ")
     .toLowerCase();
 
-  if (
-    planText.includes("communaut") ||
-    planText.includes("community") ||
-    planText.includes("pro") ||
-    planText.includes("vip") ||
-    planText.includes("all_access") ||
-    planText.includes("all-access")
-  ) {
-    return true;
-  }
-
-  return isActiveSub && (planText.includes("comm") || flatTokens.length > 0);
+  return planText.includes("communaut") || planText.includes("community");
 }
 
 function ModalCommunityFeed({
