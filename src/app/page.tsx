@@ -120,6 +120,31 @@ const FALLBACK_CATALOG: VideoItem[] = [
   },
 ];
 
+
+function getCloudflareStreamIframeUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  // UID Cloudflare Stream (32 hex chars)
+  if (/^[a-f0-9]{32}$/i.test(trimmed)) {
+    return `https://customer-jgvhwz522mmngc3i.cloudflarestream.com/${trimmed}/iframe`;
+  }
+
+  // URL iframe deja formatee
+  if (trimmed.includes("cloudflarestream.com/") && trimmed.includes("/iframe")) {
+    return trimmed;
+  }
+
+  // URL manifest HLS / DASH ou watch Cloudflare Stream
+  const m = trimmed.match(/cloudflarestream\.com\/([a-f0-9]{32})/i);
+  if (m?.[1]) {
+    return `https://customer-jgvhwz522mmngc3i.cloudflarestream.com/${m[1]}/iframe`;
+  }
+
+  return null;
+}
+
 export default function NetfcoutureHome() {
   const [catalog, setCatalog] = useState<VideoItem[]>(FALLBACK_CATALOG);
   const [forgotMode, setForgotMode] = useState(false);
