@@ -554,7 +554,7 @@ export default function NetfcoutureHome() {
       <main id="catalogue" className="px-6 md:px-8 pb-24 space-y-10 -mt-10 relative z-20">
         <section>
           <h2 className="text-2xl font-bold mb-5">Tendances et Formations a la une</h2>
-          <div className="flex gap-4 overflow-x-auto pb-4 scroll-smooth snap-x snap-mandatory">
+          <div className="flex gap-3.5 overflow-x-auto pb-4 scroll-smooth snap-x snap-mandatory no-scrollbar">
             {catalog.map((item) => (
               <div
                 key={item.id}
@@ -568,7 +568,7 @@ export default function NetfcoutureHome() {
                   <img
                     src={resolveTikTokPoster(item)}
                     alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500" onError={(e) => { const img = e.currentTarget; const fb = getFallbackThumbnail(item.videoUrl); if (img.src !== fb) img.src = fb; }}
+                    className="w-full h-full object-cover object-top" onError={(e) => { const img = e.currentTarget; const fb = getFallbackThumbnail(item.videoUrl); if (img.src !== fb) img.src = fb; }}
                   />
                   <div className="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition flex items-center justify-center">
                     <div className="w-12 h-12 rounded-full bg-[#E50914] text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
@@ -888,7 +888,7 @@ export default function NetfcoutureHome() {
               </div>
             </div>
 
-            <div className="bg-black aspect-[9/16] w-full relative flex items-center justify-center">
+            <div className="bg-black aspect-[2/3] w-full relative flex items-center justify-center">
               {isSubscribed ? (
                 (() => {
                   const streamSrc = getCloudflareStreamIframeUrl(selectedVideo.videoUrl);
