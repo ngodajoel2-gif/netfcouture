@@ -1588,6 +1588,28 @@ export default function NetfcoutureHome() {
                           <p className="text-xs uppercase tracking-wider text-[#E50914] font-semibold">Option Patrons &amp; Ressources PDF requise</p>
                           <h4 className="text-base font-bold text-white">Téléchargement réservé aux membres avec l'option Patrons &amp; Ressources PDF</h4>
                           <p className="text-sm text-neutral-300">Ajoutez cette option à votre abonnement pour accéder aux patrons et fiches techniques.</p>
+                          <div className="flex flex-wrap gap-3 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedVideo(null);
+                                if (typeof setPlanModalOpen === "function") {
+                                  setPlanModalOpen(true);
+                                } else {
+                                  const el = document.querySelector("[data-checkout-trigger], #plans, #abonnement");
+                                  if (el instanceof HTMLElement) {
+                                    el.click();
+                                    el.scrollIntoView({ behavior: "smooth" });
+                                  } else {
+                                    window.location.href = "/#plans";
+                                  }
+                                }
+                              }}
+                              className="px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#c40812] text-sm font-semibold text-white transition cursor-pointer"
+                            >
+                              Mettre à jour mon plan / Ajouter l'option Patrons &amp; Ressources PDF
+                            </button>
+                          </div>
                         </div>
                       );
                     }
