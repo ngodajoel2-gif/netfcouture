@@ -48,6 +48,22 @@ type VideoItem = {
   videoUrl: string;
   isFeatured?: boolean;
   patterns: VideoPattern[];
+  seriesId?: string | null;
+  seriesTitle?: string | null;
+  episodeNumber?: number | null;
+  seriesEpisodes?: Array<{
+    id: string;
+    title: string;
+    description?: string;
+    category?: string;
+    level?: string;
+    duration?: string;
+    thumbnail?: string;
+    videoUrl: string;
+    episodeNumber?: number | null;
+    patterns?: VideoPattern[];
+    supplies?: any[];
+  }>;
   supplies: VideoSupply[];
 };
 
@@ -120,6 +136,15 @@ const FALLBACK_CATALOG: VideoItem[] = [
   },
 ];
 
+
+
+function getFallbackThumbnail(videoUrl?: string | null): string {
+  const m = (videoUrl || "").match(/([a-f0-9]{32})/i);
+  if (m?.[1]) {
+    return `https://customer-jgvhwz522mmngc3i.cloudflarestream.com/${m[1]}/thumbnails/thumbnail.jpg?time=1s&height=450`;
+  }
+  return "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1200&q=80";
+}
 
 function getCloudflareStreamIframeUrl(rawUrl?: string | null): string | null {
   if (!rawUrl) return null;
@@ -511,7 +536,7 @@ export default function NetfcoutureHome() {
                   <img
                     src={item.thumbnail}
                     alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500" onError={(e) => { const img = e.currentTarget; const fb = getFallbackThumbnail(item.videoUrl); if (img.src !== fb) img.src = fb; }}
                   />
                   <div className="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition flex items-center justify-center">
                     <div className="w-12 h-12 rounded-full bg-[#E50914] text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
@@ -523,6 +548,11 @@ export default function NetfcoutureHome() {
                   </span>
                 </div>
                 <div className="p-4 space-y-1">
+                  {(item.seriesTitle || item.episodeNumber) && (
+                    <p className="text-[11px] uppercase tracking-wider text-red-400 font-semibold mb-1">
+                      {item.seriesTitle || "Serie"}{item.episodeNumber ? ` · Ep. ${item.episodeNumber}` : ""}
+                    </p>
+                  )}
                   <h3 className="font-bold text-lg">{item.title}</h3>
                   <p className="text-xs text-neutral-400">
                     {item.level} • {item.duration} • {item.patterns?.length || 0} patron(s) PDF
@@ -904,7 +934,39 @@ export default function NetfcoutureHome() {
                 </button>
               </div>
 
-              {activeTab === 'patterns' && (
+              {selectedVideo.seriesEpisodes && selectedVideo.seriesEpisodes.length > 1 && (
+                  <div className="mb-5 p-4 rounded-xl bg-white/5 border border-white/10">
+                    <p className="text-xs uppercase tracking-wider text-neutral-400 mb-3">
+                      Serie : {selectedVideo.seriesTitle || "Formation"} ({selectedVideo.seriesEpisodes.length} episodes)
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {selectedVideo.seriesEpisodes.map((ep, idx) => (
+                        <button
+                          key={ep.id}
+                          type="button"
+                          onClick={() => setSelectedVideo((prev) => prev ? {
+                            ...prev,
+                            id: ep.id,
+                            title: ep.title,
+                            description: ep.description || prev.description,
+                            category: ep.category || prev.category,
+                            level: ep.level || prev.level,
+                            duration: ep.duration || prev.duration,
+                            videoUrl: ep.videoUrl,
+                            thumbnail: ep.thumbnail || getFallbackThumbnail(ep.videoUrl),
+                            episodeNumber: ep.episodeNumber ?? idx + 1,
+                            patterns: ep.patterns || prev.patterns,
+                            supplies: ep.supplies || prev.supplies,
+                          } : prev)}
+                          className={`text-left px-3 py-2 rounded-lg border text-xs transition cursor-pointer ${ep.id === selectedVideo.id ? "bg-[#E50914]/20 border-[#E50914] text-white" : "bg-black/40 border-white/10 text-neutral-300 hover:border-white/30"}`}
+                        >
+                          Ep. {ep.episodeNumber ?? idx + 1} — {ep.title}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {activeTab === 'patterns' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {(selectedVideo.patterns || []).map((p) => (
                     <div
