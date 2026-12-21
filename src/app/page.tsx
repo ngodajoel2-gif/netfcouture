@@ -152,6 +152,24 @@ function resolveCardImage(item: any): string {
   return getFallbackThumbnail(item?.videoUrl);
 }
 
+
+function resolveTikTokPoster(item: any): string {
+  const explicit =
+    item?.series?.coverImage ||
+    item?.coverImage ||
+    item?.thumbnailUrl ||
+    item?.thumbnail ||
+    "";
+  if (explicit) {
+    if (explicit.startsWith("/uploads/")) {
+      const sep = explicit.includes("?") ? "&" : "?";
+      return `${explicit}${sep}v=${Date.now()}`;
+    }
+    return explicit;
+  }
+  return getFallbackThumbnail(item?.videoUrl);
+}
+
 function getFallbackThumbnail(videoUrl?: string | null): string {
   const m = (videoUrl || "").match(/([a-f0-9]{32})/i);
   if (m?.[1]) {
@@ -548,7 +566,7 @@ export default function NetfcoutureHome() {
               >
                 <div className="relative h-52 overflow-hidden">
                   <img
-                    src={resolveCardImage(item)}
+                    src={resolveTikTokPoster(item)}
                     alt={item.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-500" onError={(e) => { const img = e.currentTarget; const fb = getFallbackThumbnail(item.videoUrl); if (img.src !== fb) img.src = fb; }}
                   />
@@ -870,7 +888,7 @@ export default function NetfcoutureHome() {
               </div>
             </div>
 
-            <div className="bg-black aspect-video w-full relative flex items-center justify-center">
+            <div className="bg-black aspect-[9/16] w-full relative flex items-center justify-center">
               {isSubscribed ? (
                 (() => {
                   const streamSrc = getCloudflareStreamIframeUrl(selectedVideo.videoUrl);
