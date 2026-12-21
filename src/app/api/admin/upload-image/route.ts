@@ -118,8 +118,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Image trop lourde (max 8 Mo)." }, { status: 400 });
     }
 
-    const arrayBuf = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuf);
+    const buffer = Buffer.from(await file.arrayBuffer());
     const key = `admin-images/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
 
     const r2Url = await uploadToR2(key, buffer, file.type);
@@ -127,7 +126,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ url: r2Url, storage: "r2" });
     }
 
-    // Fallback local (utile en dev uniquement ; ephemere sur Railway)
     const uploadsDir = path.join(process.cwd(), "public", "uploads");
     fs.mkdirSync(uploadsDir, { recursive: true });
     const filename = path.basename(key);
