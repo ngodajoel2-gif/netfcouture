@@ -140,7 +140,7 @@ const FALLBACK_CATALOG: VideoItem[] = [
 
 
 function resolveCardImage(item: any): string {
-  const seriesImg = item?.series?.coverImage || item?.coverImage;
+  const seriesImg = item?.coverImage;
   const raw = seriesImg || item?.thumbnail || "";
   if (raw) {
     if (raw.startsWith("/uploads/")) {
@@ -153,6 +153,36 @@ function resolveCardImage(item: any): string {
 }
 
 
+
+type HomeCardItem = VideoItem & {
+  _isSeriesCard?: boolean;
+  _seriesTitle?: string;
+  _episodeCount?: number;
+  _episodes?: VideoItem[];
+};
+
+function groupHomeCardsBySeries(items: VideoItem[]): HomeCardItem[] {
+  const seenSeries = new Set<string>();
+  const result: HomeCardItem[] = [];
+  for (const item of items) {
+    const sid = item?.seriesId;
+    if (sid) {
+      if (seenSeries.has(sid)) continue;
+      seenSeries.add(sid);
+      const episodes = items.filter((v) => v?.seriesId === sid);
+      result.push({
+        ...item,
+        _isSeriesCard: true,
+        _seriesTitle: item?.seriesTitle || item?.title,
+        _episodeCount: episodes.length,
+        _episodes: episodes,
+      });
+    } else {
+      result.push(item);
+    }
+  }
+  return result;
+}
 function resolveTikTokPoster(item: any): string {
   const explicit =
     item?.series?.coverImage ||
@@ -585,9 +615,9 @@ export default function NetfcoutureHome() {
                       {item.seriesTitle || "Serie"}{item.episodeNumber ? ` · Ep. ${item.episodeNumber}` : ""}
                     </p>
                   )}
-                  <h3 className="font-bold text-lg">{item.title}</h3>
+                  <h3 className="font-bold text-lg">{(item as HomeCardItem)._isSeriesCard ? (item as HomeCardItem)._seriesTitle : item.title}</h3>
                   <p className="text-xs text-neutral-400">
-                    {item.level} • {item.duration} • {item.patterns?.length || 0} patron(s) PDF
+                    {item.level} • {(item as HomeCardItem)._isSeriesCard ? `${(item as HomeCardItem)._episodeCount} episode${((item as HomeCardItem)._episodeCount || 0) > 1 ? "s" : ""}` : item.duration} • {item.patterns?.length || 0} patron(s) PDF
                   </p>
                 </div>
               </div>
