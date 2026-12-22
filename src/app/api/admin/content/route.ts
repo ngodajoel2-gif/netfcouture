@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
       await (db as any).supply.createMany({
         data: suppliesList.map((sup) => ({
           videoId: video.id,
-          name: sup.name,
+          item: sup.name,
           ...(sup.quantity ? { quantity: sup.quantity } : {}),
         })),
       });
@@ -206,7 +206,7 @@ export async function PATCH(req: NextRequest) {
         await (db as any).supply.createMany({
           data: suppliesList.map((sup) => ({
             videoId: video.id,
-            name: sup.name,
+            item: sup.name,
             ...(sup.quantity ? { quantity: sup.quantity } : {}),
           })),
         });
