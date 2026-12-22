@@ -30,70 +30,10 @@ export async function GET(req: NextRequest) {
   const db = prisma as any;
   const [series, videos] = await Promise.all([
     db.series.findMany({ include: { _count: { select: { videos: true } } }, orderBy: { createdAt: "desc" } }),
-    db.video.findMany({ include: { series: true, supplies: true }, orderBy: { createdAt: "desc" } }),
+    db.video.findMany({ include: { series: true }, orderBy: { createdAt: "desc" } }),
   ]);
 
   return NextResponse.json({ series, videos });
-}
-
-function normalizeSuppliesInput(raw: unknown): Array<{ item: string; quantity: string }> {
-  const list = Array.isArray(raw)
-    ? raw
-    : typeof raw === "string"
-      ? raw.split(/\r?\n/)
-      : [];
-
-  return list
-    .map((entry: any) => {
-      if (typeof entry === "string") {
-        const line = entry.trim();
-        if (!line) return null;
-        const parenMatch = line.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
-        if (parenMatch) {
-          return { item: parenMatch[1].trim() || line, quantity: parenMatch[2].trim() };
-        }
-        const colonIdx = line.indexOf(":");
-        if (colonIdx > 0 && colonIdx < line.length - 1) {
-          return {
-            item: line.slice(0, colonIdx).trim(),
-            quantity: line.slice(colonIdx + 1).trim(),
-          };
-        }
-        return { item: line, quantity: "" };
-      }
-      if (entry && typeof entry === "object") {
-        const item = String(entry.item || entry.name || entry.title || entry.label || "").trim();
-        if (!item) return null;
-        const quantity = entry.quantity !== undefined && entry.quantity !== null
-          ? String(entry.quantity).trim()
-          : "";
-        return { item, quantity };
-      }
-      return null;
-    })
-    .filter(Boolean) as Array<{ item: string; quantity: string }>;
-}
-async function saveVideoSuppliesSafe(dbClient: any, videoId: string, rawSupplies: unknown) {
-  if (rawSupplies === undefined || !dbClient?.supply) return { warning: null as string | null };
-  const list = normalizeSuppliesInput(rawSupplies);
-  try {
-    if (typeof dbClient.supply.deleteMany === "function") {
-      await dbClient.supply.deleteMany({ where: { videoId } });
-    }
-    if (list.length > 0 && typeof dbClient.supply.createMany === "function") {
-      await dbClient.supply.createMany({
-        data: list.map((sup: any) => ({
-          videoId,
-          item: String(sup.item || sup.name || "").trim(),
-          quantity: String(sup.quantity ?? ""),
-        })),
-      });
-    }
-    return { warning: null as string | null };
-  } catch (err: any) {
-    console.error("saveVideoSuppliesSafe error:", err);
-    return { warning: err?.message || "Erreur enregistrement fournitures" };
-  }
 }
 
 export async function POST(req: NextRequest) {
@@ -147,12 +87,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const supRes = await saveVideoSuppliesSafe(db, video.id, body.supplies);
-    const videoWithSupplies = await db.video.findUnique({
-      where: { id: video.id },
-      include: { series: true, supplies: true },
-    });
-    return NextResponse.json({ ok: true, video: videoWithSupplies || video, suppliesWarning: supRes.warning });
+    return NextResponse.json({ ok: true, video });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Erreur serveur lors de la publication.";
     return NextResponse.json({ error: msg }, { status: 500 });
@@ -226,12 +161,7 @@ export async function PATCH(req: NextRequest) {
       },
     });
 
-    const supRes = await saveVideoSuppliesSafe(db, video.id, body.supplies);
-    const videoWithSupplies = await db.video.findUnique({
-      where: { id: video.id },
-      include: { series: true, supplies: true },
-    });
-    return NextResponse.json({ ok: true, video: videoWithSupplies || video, suppliesWarning: supRes.warning });
+    return NextResponse.json({ ok: true, video });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Erreur serveur lors de la modification.";
     return NextResponse.json({ error: msg }, { status: 500 });

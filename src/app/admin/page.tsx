@@ -21,40 +21,8 @@ async function uploadAdminImage(file: File): Promise<string> {
   return data.url as string;
 }
 
-function formatSuppliesToLines(raw: unknown): string {
-  if (!raw) return "";
-  if (Array.isArray(raw)) {
-    return raw
-      .map((item: any) => {
-        if (typeof item === "string") return item.trim();
-        const name = String(item?.name || item?.title || item?.label || "").trim();
-        const qty = item?.quantity ? String(item.quantity).trim() : "";
-        return qty && !name.includes(qty) ? `${name} (${qty})` : name;
-      })
-      .filter(Boolean)
-      .join("\n");
-  }
-  return String(raw)
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join("\n");
-}
-
-function parseSuppliesLines(raw: string): string[] {
-  return raw
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
-
 export default function AdminDashboard() {
   const [tab, setTab] = useState<'analytics' | 'content' | 'community'>('analytics');
-  const [seriesSuppliesText, setSeriesSuppliesText] = useState("");
-  const [videoSuppliesText, setVideoSuppliesText] = useState("");
-  const [videoDescription, setVideoDescription] = useState("");
-  const [editDescription, setEditDescription] = useState("");
-  const [editSuppliesText, setEditSuppliesText] = useState("");
   const [period, setPeriod] = useState<PeriodKey>('day');
   const [data, setData] = useState<any>(null);
   const [content, setContent] = useState<{ series: any[]; videos: any[] }>({ series: [], videos: [] });
@@ -65,13 +33,6 @@ export default function AdminDashboard() {
   const [videoForm, setVideoForm] = useState({ title: '', description: '', category: 'Couture', thumbnailUrl: '', videoUrl: '', introVideoUrl: '', patternPdfUrl: '', level: 'Debutant', durationSec: 600, seriesId: '', episodeNumber: 1 });
   const [savingMsg, setSavingMsg] = useState<string | null>(null);
   const [editingSeries, setEditingSeries] = useState<any | null>(null);
-  /* sync-edit-supplies-desc */
-  useEffect(() => {
-    if (!editingSeries) return;
-    const v: any = editingSeries;
-    setEditDescription(String(v.description || ""));
-    setEditSuppliesText(formatSuppliesToLines(v.supplies));
-  }, [editingSeries]);;
   const [editingVideo, setEditingVideo] = useState<any | null>(null);
 
   async function loadAll() {
@@ -154,10 +115,7 @@ export default function AdminDashboard() {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...editingSeries, type: "series" ,
-          supplies: parseSuppliesLines(editSuppliesText),
-          description: editDescription
-        }),
+        body: JSON.stringify({ ...editingSeries, type: "series" }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -181,10 +139,7 @@ export default function AdminDashboard() {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...editingVideo, type: "video" ,
-          supplies: parseSuppliesLines(editSuppliesText),
-          description: editDescription
-        }),
+        body: JSON.stringify({ ...editingVideo, type: "video" }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -521,13 +476,6 @@ export default function AdminDashboard() {
                 </label>
                 <input placeholder="URL video d intro" value={seriesForm.introVideo} onChange={(e) => setSeriesForm({ ...seriesForm, introVideo: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <textarea placeholder="Description" value={seriesForm.description} onChange={(e) => setSeriesForm({ ...seriesForm, description: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
-                <textarea
-                  rows={3}
-                  value={seriesSuppliesText}
-                  onChange={(e) => setSeriesSuppliesText(e.target.value)}
-                  placeholder="Fournitures et métrage (1 élément par ligne, ex: 2m coton, fil assorti, zip 20cm)"
-                  className="w-full rounded-lg bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm text-white"
-                />
                 <button className="bg-[#E50914] hover:bg-[#b80710] px-4 py-2 rounded-md font-bold text-sm">Creer la serie</button>
               </form>
 
@@ -568,20 +516,6 @@ export default function AdminDashboard() {
                     <option key={s.id} value={s.id}>Serie : {s.title}</option>
                   ))}
                 </select>
-                <textarea
-                  rows={3}
-                  value={videoDescription}
-                  onChange={(e) => setVideoDescription(e.target.value)}
-                  placeholder="Description de la vidéo / épisode (optionnel, sinon description par défaut)"
-                  className="w-full rounded-lg bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm text-white"
-                />
-                <textarea
-                  rows={3}
-                  value={videoSuppliesText}
-                  onChange={(e) => setVideoSuppliesText(e.target.value)}
-                  placeholder="Fournitures et métrage de cet épisode (1 élément par ligne)"
-                  className="w-full rounded-lg bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm text-white"
-                />
                 <button className="bg-[#E50914] hover:bg-[#b80710] px-4 py-2 rounded-md font-bold text-sm">Publier la video</button>
               </form>
             </div>
@@ -728,14 +662,7 @@ export default function AdminDashboard() {
                 </select>
                 <textarea placeholder="Description" value={editingVideo.description} onChange={(e) => setEditingVideo({ ...editingVideo, description: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" rows={3} />
                 <div className="flex gap-3">
-                  <textarea
-                  rows={3}
-                  value={editSuppliesText}
-                  onChange={(e) => setEditSuppliesText(e.target.value)}
-                  placeholder="Fournitures et métrage de cette vidéo (1 élément par ligne, ex: 2m coton, zip 20cm)"
-                  className="w-full rounded-lg bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm text-white"
-                />
-                <button type="submit" className="bg-[#E50914] hover:bg-[#b80710] px-4 py-2 rounded-md text-sm font-semibold cursor-pointer">Enregistrer la video</button>
+                  <button type="submit" className="bg-[#E50914] hover:bg-[#b80710] px-4 py-2 rounded-md text-sm font-semibold cursor-pointer">Enregistrer la video</button>
                   <button type="button" onClick={() => setEditingVideo(null)} className="bg-white/10 hover:bg-white/15 px-4 py-2 rounded-md text-sm cursor-pointer">Annuler</button>
                 </div>
               </form>
