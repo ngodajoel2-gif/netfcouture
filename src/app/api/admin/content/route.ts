@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ series, videos });
 }
 
-function normalizeSuppliesInput(raw: unknown): Array<{ name: string; quantity?: string }> {
+function normalizeSuppliesInput(raw: unknown): Array<{ item: string; quantity: string }> {
   const list = Array.isArray(raw)
     ? raw
     : typeof raw === "string"
@@ -44,22 +44,35 @@ function normalizeSuppliesInput(raw: unknown): Array<{ name: string; quantity?: 
       : [];
 
   return list
-    .map((item: any) => {
-      if (typeof item === "string") {
-        const name = item.trim();
-        return name ? { name } : null;
+    .map((entry: any) => {
+      if (typeof entry === "string") {
+        const line = entry.trim();
+        if (!line) return null;
+        const parenMatch = line.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+        if (parenMatch) {
+          return { item: parenMatch[1].trim() || line, quantity: parenMatch[2].trim() };
+        }
+        const colonIdx = line.indexOf(":");
+        if (colonIdx > 0 && colonIdx < line.length - 1) {
+          return {
+            item: line.slice(0, colonIdx).trim(),
+            quantity: line.slice(colonIdx + 1).trim(),
+          };
+        }
+        return { item: line, quantity: "" };
       }
-      if (item && typeof item === "object") {
-        const name = String(item.name || item.title || item.label || "").trim();
-        if (!name) return null;
-        const quantity = item.quantity ? String(item.quantity).trim() : undefined;
-        return quantity ? { name, quantity } : { name };
+      if (entry && typeof entry === "object") {
+        const item = String(entry.item || entry.name || entry.title || entry.label || "").trim();
+        if (!item) return null;
+        const quantity = entry.quantity !== undefined && entry.quantity !== null
+          ? String(entry.quantity).trim()
+          : "";
+        return { item, quantity };
       }
       return null;
     })
-    .filter(Boolean) as Array<{ name: string; quantity?: string }>;
+    .filter(Boolean) as Array<{ item: string; quantity: string }>;
 }
-
 export async function POST(req: NextRequest) {
   try {
     if (!(await isAdminAuthorized(req))) {
@@ -114,11 +127,11 @@ export async function POST(req: NextRequest) {
     const suppliesList = normalizeSuppliesInput(body.supplies);
     if (suppliesList.length > 0 && (db as any).supply?.createMany) {
       await (db as any).supply.createMany({
-        data: suppliesList.map((sup) => ({
-          videoId: video.id,
-          item: sup.name,
-          ...(sup.quantity ? { quantity: sup.quantity } : {}),
-        })),
+        data: suppliesList.map((sup: any) => ({
+            videoId: video.id,
+            item: String(sup.item || sup.name || "").trim(),
+            quantity: String(sup.quantity ?? ""),
+          })),
       });
     }
     const videoWithSupplies = await db.video.findUnique({
@@ -204,10 +217,10 @@ export async function PATCH(req: NextRequest) {
       await (db as any).supply.deleteMany({ where: { videoId: video.id } });
       if (suppliesList.length > 0 && (db as any).supply.createMany) {
         await (db as any).supply.createMany({
-          data: suppliesList.map((sup) => ({
+          data: suppliesList.map((sup: any) => ({
             videoId: video.id,
-            item: sup.name,
-            ...(sup.quantity ? { quantity: sup.quantity } : {}),
+            item: String(sup.item || sup.name || "").trim(),
+            quantity: String(sup.quantity ?? ""),
           })),
         });
       }
