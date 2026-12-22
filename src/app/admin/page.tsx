@@ -35,10 +35,6 @@ function formatSuppliesToLines(raw: unknown): string {
       .join("\n");
   }
   return String(raw)
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join("\n");
 }
 
 function parseSuppliesLines(raw: string): string[] {

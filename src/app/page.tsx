@@ -697,15 +697,6 @@ function getCloudflareStreamIframeUrl(rawUrl?: string | null): string | null {
   return null;
 }
 
-function formatSupplyLabel(sup: any): string {
-  if (!sup) return "";
-  if (typeof sup === "string") return sup.trim();
-  const item = String(sup.item ?? sup.name ?? sup.title ?? sup.label ?? "").trim();
-  const qty = String(sup.quantity ?? "").trim();
-  if (item && qty) return `${item} — ${qty}`;
-  return item || qty;
-}
-
 export default function NetfcoutureHome() {
   const [catalog, setCatalog] = useState<VideoItem[]>(FALLBACK_CATALOG);
   const [forgotMode, setForgotMode] = useState(false);
@@ -1540,7 +1531,6 @@ export default function NetfcoutureHome() {
                   {[
                     { id: "about", label: "À propos" },
                     { id: "patterns", label: `Patrons et Ressources (${(selectedVideo.patterns || []).length})` },
-                    { id: "supplies", label: `Fournitures et Métrage (${(selectedVideo.supplies || []).length})` },
                     { id: "community", label: "Communauté" },
                   ].map((tab) => {
                     const isActive = activeModalTab === tab.id;
@@ -1665,7 +1655,6 @@ export default function NetfcoutureHome() {
 
                   {activeModalTab === "supplies" && (
                     <div className="space-y-3">
-                      <h3 className="text-base font-bold text-white">Fournitures et Métrage</h3>
                       {(selectedVideo.supplies || []).length > 0 ? (
                         <div className="flex flex-wrap gap-2">
                           {(selectedVideo.supplies || []).map((sup: any, i: number) => (
