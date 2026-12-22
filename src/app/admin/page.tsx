@@ -32,6 +32,7 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState<'analytics' | 'content' | 'community'>('analytics');
   const [seriesSuppliesText, setSeriesSuppliesText] = useState("");
   const [videoSuppliesText, setVideoSuppliesText] = useState("");
+  const [videoDescription, setVideoDescription] = useState("");
   const [period, setPeriod] = useState<PeriodKey>('day');
   const [data, setData] = useState<any>(null);
   const [content, setContent] = useState<{ series: any[]; videos: any[] }>({ series: [], videos: [] });
@@ -532,6 +533,13 @@ export default function AdminDashboard() {
                     <option key={s.id} value={s.id}>Serie : {s.title}</option>
                   ))}
                 </select>
+                <textarea
+                  rows={3}
+                  value={videoDescription}
+                  onChange={(e) => setVideoDescription(e.target.value)}
+                  placeholder="Description de la vidéo / épisode (optionnel, sinon description par défaut)"
+                  className="w-full rounded-lg bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm text-white"
+                />
                 <textarea
                   rows={3}
                   value={videoSuppliesText}
