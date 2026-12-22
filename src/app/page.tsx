@@ -697,6 +697,15 @@ function getCloudflareStreamIframeUrl(rawUrl?: string | null): string | null {
   return null;
 }
 
+function formatSupplyLabel(sup: any): string {
+  if (!sup) return "";
+  if (typeof sup === "string") return sup.trim();
+  const item = String(sup.item ?? sup.name ?? sup.title ?? sup.label ?? "").trim();
+  const qty = String(sup.quantity ?? "").trim();
+  if (item && qty) return `${item} — ${qty}`;
+  return item || qty;
+}
+
 export default function NetfcoutureHome() {
   const [catalog, setCatalog] = useState<VideoItem[]>(FALLBACK_CATALOG);
   const [forgotMode, setForgotMode] = useState(false);
@@ -1564,7 +1573,7 @@ export default function NetfcoutureHome() {
                             ? (currentCard._seriesDescription ||
                                 (selectedVideo as VideoItem & { seriesDescription?: string }).seriesDescription ||
                                 (selectedVideo as VideoItem & { description?: string }).description ||
-                                "Description de la série non renseignée dans l'administration.")
+                                ((selectedVideo as any)?.description || (selectedVideo as any)?.series?.description || "Description de la série non renseignée dans l'administration."))
                             : ((selectedVideo as VideoItem & { description?: string }).description ||
                                 "Vidéo hors série — aucune description renseignée.")}
                         </p>
