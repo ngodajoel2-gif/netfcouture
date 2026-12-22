@@ -21,8 +21,17 @@ async function uploadAdminImage(file: File): Promise<string> {
   return data.url as string;
 }
 
+function parseSuppliesLines(raw: string): string[] {
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 export default function AdminDashboard() {
   const [tab, setTab] = useState<'analytics' | 'content' | 'community'>('analytics');
+  const [seriesSuppliesText, setSeriesSuppliesText] = useState("");
+  const [videoSuppliesText, setVideoSuppliesText] = useState("");
   const [period, setPeriod] = useState<PeriodKey>('day');
   const [data, setData] = useState<any>(null);
   const [content, setContent] = useState<{ series: any[]; videos: any[] }>({ series: [], videos: [] });
@@ -476,6 +485,13 @@ export default function AdminDashboard() {
                 </label>
                 <input placeholder="URL video d intro" value={seriesForm.introVideo} onChange={(e) => setSeriesForm({ ...seriesForm, introVideo: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <textarea placeholder="Description" value={seriesForm.description} onChange={(e) => setSeriesForm({ ...seriesForm, description: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <textarea
+                  rows={3}
+                  value={seriesSuppliesText}
+                  onChange={(e) => setSeriesSuppliesText(e.target.value)}
+                  placeholder="Fournitures et métrage (1 élément par ligne, ex: 2m coton, fil assorti, zip 20cm)"
+                  className="w-full rounded-lg bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm text-white"
+                />
                 <button className="bg-[#E50914] hover:bg-[#b80710] px-4 py-2 rounded-md font-bold text-sm">Creer la serie</button>
               </form>
 
@@ -516,6 +532,13 @@ export default function AdminDashboard() {
                     <option key={s.id} value={s.id}>Serie : {s.title}</option>
                   ))}
                 </select>
+                <textarea
+                  rows={3}
+                  value={videoSuppliesText}
+                  onChange={(e) => setVideoSuppliesText(e.target.value)}
+                  placeholder="Fournitures et métrage de cet épisode (1 élément par ligne)"
+                  className="w-full rounded-lg bg-black/40 border border-white/15 px-3.5 py-2.5 text-sm text-white"
+                />
                 <button className="bg-[#E50914] hover:bg-[#b80710] px-4 py-2 rounded-md font-bold text-sm">Publier la video</button>
               </form>
             </div>
