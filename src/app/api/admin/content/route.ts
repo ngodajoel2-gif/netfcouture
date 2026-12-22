@@ -73,6 +73,29 @@ function normalizeSuppliesInput(raw: unknown): Array<{ item: string; quantity: s
     })
     .filter(Boolean) as Array<{ item: string; quantity: string }>;
 }
+async function saveVideoSuppliesSafe(dbClient: any, videoId: string, rawSupplies: unknown) {
+  if (rawSupplies === undefined || !dbClient?.supply) return { warning: null as string | null };
+  const list = normalizeSuppliesInput(rawSupplies);
+  try {
+    if (typeof dbClient.supply.deleteMany === "function") {
+      await dbClient.supply.deleteMany({ where: { videoId } });
+    }
+    if (list.length > 0 && typeof dbClient.supply.createMany === "function") {
+      await dbClient.supply.createMany({
+        data: list.map((sup: any) => ({
+          videoId,
+          item: String(sup.item || sup.name || "").trim(),
+          quantity: String(sup.quantity ?? ""),
+        })),
+      });
+    }
+    return { warning: null as string | null };
+  } catch (err: any) {
+    console.error("saveVideoSuppliesSafe error:", err);
+    return { warning: err?.message || "Erreur enregistrement fournitures" };
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     if (!(await isAdminAuthorized(req))) {
@@ -124,21 +147,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const suppliesList = normalizeSuppliesInput(body.supplies);
-    if (suppliesList.length > 0 && (db as any).supply?.createMany) {
-      await (db as any).supply.createMany({
-        data: suppliesList.map((sup: any) => ({
-            videoId: video.id,
-            item: String(sup.item || sup.name || "").trim(),
-            quantity: String(sup.quantity ?? ""),
-          })),
-      });
-    }
+    const supRes = await saveVideoSuppliesSafe(db, video.id, body.supplies);
     const videoWithSupplies = await db.video.findUnique({
       where: { id: video.id },
       include: { series: true, supplies: true },
     });
-    return NextResponse.json({ ok: true, video: videoWithSupplies || video });
+    return NextResponse.json({ ok: true, video: videoWithSupplies || video, suppliesWarning: supRes.warning });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Erreur serveur lors de la publication.";
     return NextResponse.json({ error: msg }, { status: 500 });
@@ -212,24 +226,12 @@ export async function PATCH(req: NextRequest) {
       },
     });
 
-    if (body.supplies !== undefined && (db as any).supply) {
-      const suppliesList = normalizeSuppliesInput(body.supplies);
-      await (db as any).supply.deleteMany({ where: { videoId: video.id } });
-      if (suppliesList.length > 0 && (db as any).supply.createMany) {
-        await (db as any).supply.createMany({
-          data: suppliesList.map((sup: any) => ({
-            videoId: video.id,
-            item: String(sup.item || sup.name || "").trim(),
-            quantity: String(sup.quantity ?? ""),
-          })),
-        });
-      }
-    }
+    const supRes = await saveVideoSuppliesSafe(db, video.id, body.supplies);
     const videoWithSupplies = await db.video.findUnique({
       where: { id: video.id },
       include: { series: true, supplies: true },
     });
-    return NextResponse.json({ ok: true, video: videoWithSupplies || video });
+    return NextResponse.json({ ok: true, video: videoWithSupplies || video, suppliesWarning: supRes.warning });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Erreur serveur lors de la modification.";
     return NextResponse.json({ error: msg }, { status: 500 });
