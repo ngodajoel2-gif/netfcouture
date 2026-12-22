@@ -30,10 +30,34 @@ export async function GET(req: NextRequest) {
   const db = prisma as any;
   const [series, videos] = await Promise.all([
     db.series.findMany({ include: { _count: { select: { videos: true } } }, orderBy: { createdAt: "desc" } }),
-    db.video.findMany({ include: { series: true }, orderBy: { createdAt: "desc" } }),
+    db.video.findMany({ include: { series: true, supplies: true }, orderBy: { createdAt: "desc" } }),
   ]);
 
   return NextResponse.json({ series, videos });
+}
+
+function normalizeSuppliesInput(raw: unknown): Array<{ name: string; quantity?: string }> {
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === "string"
+      ? raw.split(/\r?\n/)
+      : [];
+
+  return list
+    .map((item: any) => {
+      if (typeof item === "string") {
+        const name = item.trim();
+        return name ? { name } : null;
+      }
+      if (item && typeof item === "object") {
+        const name = String(item.name || item.title || item.label || "").trim();
+        if (!name) return null;
+        const quantity = item.quantity ? String(item.quantity).trim() : undefined;
+        return quantity ? { name, quantity } : { name };
+      }
+      return null;
+    })
+    .filter(Boolean) as Array<{ name: string; quantity?: string }>;
 }
 
 export async function POST(req: NextRequest) {
@@ -87,7 +111,21 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ ok: true, video });
+    const suppliesList = normalizeSuppliesInput(body.supplies);
+    if (suppliesList.length > 0 && (db as any).supply?.createMany) {
+      await (db as any).supply.createMany({
+        data: suppliesList.map((sup) => ({
+          videoId: video.id,
+          name: sup.name,
+          ...(sup.quantity ? { quantity: sup.quantity } : {}),
+        })),
+      });
+    }
+    const videoWithSupplies = await db.video.findUnique({
+      where: { id: video.id },
+      include: { series: true, supplies: true },
+    });
+    return NextResponse.json({ ok: true, video: videoWithSupplies || video });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Erreur serveur lors de la publication.";
     return NextResponse.json({ error: msg }, { status: 500 });
@@ -161,7 +199,24 @@ export async function PATCH(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ ok: true, video });
+    if (body.supplies !== undefined && (db as any).supply) {
+      const suppliesList = normalizeSuppliesInput(body.supplies);
+      await (db as any).supply.deleteMany({ where: { videoId: video.id } });
+      if (suppliesList.length > 0 && (db as any).supply.createMany) {
+        await (db as any).supply.createMany({
+          data: suppliesList.map((sup) => ({
+            videoId: video.id,
+            name: sup.name,
+            ...(sup.quantity ? { quantity: sup.quantity } : {}),
+          })),
+        });
+      }
+    }
+    const videoWithSupplies = await db.video.findUnique({
+      where: { id: video.id },
+      include: { series: true, supplies: true },
+    });
+    return NextResponse.json({ ok: true, video: videoWithSupplies || video });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Erreur serveur lors de la modification.";
     return NextResponse.json({ error: msg }, { status: 500 });
