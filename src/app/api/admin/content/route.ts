@@ -36,6 +36,34 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ series, videos });
 }
 
+function parseDriveResourceLines(raw: unknown): Array<{ title: string; url: string }> {
+  const text = String(raw ?? "").trim();
+  if (!text) return [];
+  const seen = new Set<string>();
+  const out: Array<{ title: string; url: string }> = [];
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const pipeIdx = trimmed.indexOf("|");
+    let title = "";
+    let url = trimmed;
+    if (pipeIdx > -1) {
+      title = trimmed.slice(0, pipeIdx).trim();
+      url = trimmed.slice(pipeIdx + 1).trim();
+    }
+    const urls = url.match(/https?:\/\/[^\s,]+/gi) || (url ? [url] : []);
+    for (const u of urls) {
+      const cleanUrl = u.trim();
+      if (!cleanUrl) continue;
+      const key = cleanUrl.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ title: title || "Patron / Ressource Drive", url: cleanUrl });
+    }
+  }
+  return out;
+}
+
 export async function POST(req: NextRequest) {
   try {
     if (!(await isAdminAuthorized(req))) {
@@ -78,7 +106,7 @@ export async function POST(req: NextRequest) {
         videoUrl,
         level: body.level ? String(body.level).trim() : "Debutant",
         introVideoUrl: body.introVideoUrl ? String(body.introVideoUrl) : null,
-        patternPdfUrl: body.patternPdfUrl ? String(body.patternPdfUrl) : null,
+        patternPdfUrl: parseDriveResourceLines(body.patternPdfUrl)[0]?.url ?? null,
         duration: body.duration ? String(body.duration) : "01:28",
         durationSec: Math.max(0, Number(body.durationSec || 0)),
         isStandalone: body.seriesId ? false : true,
@@ -153,7 +181,7 @@ export async function PATCH(req: NextRequest) {
         thumbnailUrl: body.thumbnailUrl ? String(body.thumbnailUrl).trim() : null,
         videoUrl,
         introVideoUrl: body.introVideoUrl ? String(body.introVideoUrl).trim() : null,
-        patternPdfUrl: body.patternPdfUrl ? String(body.patternPdfUrl).trim() : null,
+        patternPdfUrl: parseDriveResourceLines(body.patternPdfUrl)[0]?.url ?? null,
         durationSec: Math.max(0, Number(body.durationSec || 0)),
         isStandalone: seriesId ? false : true,
         seriesId,

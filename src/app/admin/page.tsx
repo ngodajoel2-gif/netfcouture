@@ -509,7 +509,7 @@ export default function AdminDashboard() {
                     <img src={videoForm.thumbnailUrl} alt="Apercu vignette / banniere video" className="w-full h-full object-cover" />
                   </div>
                 )}
-                <input placeholder="URL patron PDF" value={videoForm.patternPdfUrl} onChange={(e) => setVideoForm({ ...videoForm, patternPdfUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <textarea rows={3} placeholder={"Liens Google Drive patrons/ressources (1 par ligne, optionnel: Titre | URL)"} value={videoForm.patternPdfUrl} onChange={(e) => setVideoForm({ ...videoForm, patternPdfUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <select value={videoForm.seriesId} onChange={(e) => setVideoForm({ ...videoForm, seriesId: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm">
                   <option value="">Video unique (hors serie)</option>
                   {content.series.map((s) => (
@@ -648,7 +648,7 @@ export default function AdminDashboard() {
                     }
                   }} />
                 </label>
-                <input placeholder="Lien Google Drive patron PDF" value={editingVideo.patternPdfUrl} onChange={(e) => setEditingVideo({ ...editingVideo, patternPdfUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
+                <textarea rows={3} placeholder={"Liens Google Drive patrons/ressources (1 par ligne, optionnel: Titre | URL)"} value={editingVideo.patternPdfUrl} onChange={(e) => setEditingVideo({ ...editingVideo, patternPdfUrl: e.target.value })} className="w-full bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <input placeholder="Categorie" value={editingVideo.category} onChange={(e) => setEditingVideo({ ...editingVideo, category: e.target.value })} className="bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />
                   <input placeholder="Niveau" value={editingVideo.level} onChange={(e) => setEditingVideo({ ...editingVideo, level: e.target.value })} className="bg-black border border-white/15 rounded-md px-3 py-2 text-sm" />

@@ -704,10 +704,28 @@ function collectDriveResources(video: any, series: any): Array<{ id: string; tit
   const pushUrl = (url: unknown, title: string, source: "video" | "series", idBase: string) => {
     const raw = String(url ?? "").trim();
     if (!raw) return;
-    const key = raw.toLowerCase();
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ id: idBase, title, url: raw, source });
+    const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    lines.forEach((line, lineIdx) => {
+      const pipeIdx = line.indexOf("|");
+      let itemTitle = title;
+      let candidate = line;
+      if (pipeIdx > -1) {
+        const left = line.slice(0, pipeIdx).trim();
+        const right = line.slice(pipeIdx + 1).trim();
+        if (left) itemTitle = left;
+        if (right) candidate = right;
+      }
+      const urls = candidate.match(/https?:\/\/[^\s,]+/gi) || [candidate];
+      urls.forEach((u, uIdx) => {
+        const clean = u.trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        const label = lines.length > 1 || urls.length > 1 ? `${itemTitle} (${lineIdx + 1}${urls.length > 1 ? "." + (uIdx + 1) : ""})` : itemTitle;
+        out.push({ id: `${idBase}-${lineIdx}-${uIdx}`, title: label, url: clean, source });
+      });
+    });
   };
 
   const pushList = (list: unknown, source: "video" | "series", fallbackTitle: string) => {
