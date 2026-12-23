@@ -720,10 +720,10 @@ function collectDriveResources(video: any, series: any): Array<{ id: string; tit
   };
 
   pushList(video?.patterns, "video", "Patron / Ressource vidéo");
-  pushUrl(video?.patternUrl ?? video?.driveUrl ?? video?.patternDriveUrl, `Patron — ${video?.title ?? "Vidéo"}`, "video", `video-url-${video?.id ?? ""}`);
+  pushUrl(video?.patternPdfUrl ?? video?.patternUrl ?? video?.driveUrl ?? video?.patternDriveUrl, `Patron — ${video?.title ?? "Vidéo"}`, "video", `video-url-${video?.id ?? ""}`);
 
   pushList(series?.patterns, "series", "Patron / Ressource série");
-  pushUrl(series?.patternUrl ?? series?.driveUrl ?? series?.patternDriveUrl, `Patron — ${series?.title ?? "Série"}`, "series", `series-url-${series?.id ?? ""}`);
+  pushUrl(series?.patternPdfUrl ?? series?.patternUrl ?? series?.driveUrl ?? series?.patternDriveUrl, `Patron — ${series?.title ?? "Série"}`, "series", `series-url-${series?.id ?? ""}`);
 
   return out;
 }
@@ -1561,7 +1561,7 @@ export default function NetfcoutureHome() {
                 <div className="flex flex-wrap gap-2 px-5 sm:px-6 pt-4 border-b border-white/10 bg-[#0e1013]">
                   {[
                     { id: "about", label: "À propos" },
-                    { id: "patterns", label: `Patrons et Ressources (${(selectedVideo.patterns || []).length})` },
+                    { id: "patterns", label: `Patrons et Ressources (${collectDriveResources(selectedVideo, (selectedVideo as any)?.series ?? null).length})` },
                     { id: "community", label: "Communauté" },
                   ].map((tab) => {
                     const isActive = activeModalTab === tab.id;
