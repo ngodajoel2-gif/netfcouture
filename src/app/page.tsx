@@ -1651,7 +1651,7 @@ export default function NetfcoutureHome() {
                     const extraRes = [...(anyVid.resources || []), ...(anyVid.downloads || [])];
                     const seenUrls = new Set(patterns.map((pt) => pt.fileUrl));
                     const merged = [
-                      ...patterns.map((pt) => ({ id: pt.id, title: pt.title, fileUrl: pt.fileUrl })),
+                      ...patterns.map((pt: { id: string; title: string; fileUrl: string }) => ({ id: pt.id, title: pt.title, fileUrl: pt.fileUrl })),
                       ...extraRes
                         .map((r, idx) => ({
                           id: r.id || `res-${idx}`,
@@ -1678,7 +1678,29 @@ export default function NetfcoutureHome() {
                             ))}
                           </div>
                         ) : (
-                          <p className="text-sm text-neutral-400">Aucun patron ou ressource associé à cet élément.</p>
+                          (() => {
+    const driveResourcesFallback = collectDriveResources(selectedVideo, (selectedVideo as any)?.series ?? null);
+    if (driveResourcesFallback.length === 0) {
+      return <p className="text-sm text-neutral-400">Aucun patron ou ressource associé à cet élément.</p>;
+    }
+    return (
+      <div className="space-y-2">
+        {driveResourcesFallback.map((res) => (
+          <div key={res.id} className="flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/5 px-3 py-2">
+            <span className="text-sm text-white truncate">{res.title}</span>
+            <a
+              href={res.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 rounded bg-[#E50914] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#f6121d]"
+            >
+              Télécharger / Ouvrir
+            </a>
+          </div>
+        ))}
+      </div>
+    );
+  })()
                         )}
                       </div>
                     );
