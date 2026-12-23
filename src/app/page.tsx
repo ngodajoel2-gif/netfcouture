@@ -697,6 +697,37 @@ function getCloudflareStreamIframeUrl(rawUrl?: string | null): string | null {
   return null;
 }
 
+function collectDriveResources(video: any, series: any): Array<{ id: string; title: string; url: string; source: "video" | "series" }> {
+  const out: Array<{ id: string; title: string; url: string; source: "video" | "series" }> = [];
+  const seen = new Set<string>();
+
+  const pushUrl = (url: unknown, title: string, source: "video" | "series", idBase: string) => {
+    const raw = String(url ?? "").trim();
+    if (!raw) return;
+    const key = raw.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ id: idBase, title, url: raw, source });
+  };
+
+  const pushList = (list: unknown, source: "video" | "series", fallbackTitle: string) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((item: any, idx: number) => {
+      const url = item?.fileUrl ?? item?.url ?? item?.driveUrl ?? item?.patternUrl ?? item?.link ?? "";
+      const title = String(item?.title ?? item?.name ?? fallbackTitle).trim() || fallbackTitle;
+      pushUrl(url, title, source, `${source}-p-${idx}-${url}`);
+    });
+  };
+
+  pushList(video?.patterns, "video", "Patron / Ressource vidéo");
+  pushUrl(video?.patternUrl ?? video?.driveUrl ?? video?.patternDriveUrl, `Patron — ${video?.title ?? "Vidéo"}`, "video", `video-url-${video?.id ?? ""}`);
+
+  pushList(series?.patterns, "series", "Patron / Ressource série");
+  pushUrl(series?.patternUrl ?? series?.driveUrl ?? series?.patternDriveUrl, `Patron — ${series?.title ?? "Série"}`, "series", `series-url-${series?.id ?? ""}`);
+
+  return out;
+}
+
 export default function NetfcoutureHome() {
   const [catalog, setCatalog] = useState<VideoItem[]>(FALLBACK_CATALOG);
   const [forgotMode, setForgotMode] = useState(false);
