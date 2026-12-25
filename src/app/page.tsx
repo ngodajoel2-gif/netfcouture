@@ -1132,7 +1132,7 @@ export default function NetfcoutureHome() {
                 }}
                 className="group bg-[#15151C] rounded-xl overflow-hidden border border-white/5 hover:border-[#E50914]/60 transition cursor-pointer"
               >
-                <div className="relative h-52 overflow-hidden">
+                <div className="relative aspect-video overflow-hidden bg-black">
                   <img
                     src={resolveTikTokPoster(item)}
                     alt={item.title}
@@ -1148,11 +1148,6 @@ export default function NetfcoutureHome() {
                   </span>
                 </div>
                 <div className="p-4 space-y-1">
-                  {(item.seriesTitle || item.episodeNumber) && (
-                    <p className="text-[11px] uppercase tracking-wider text-red-400 font-semibold mb-1">
-                      {item.seriesTitle || "Serie"}{item.episodeNumber ? ` · Ep. ${item.episodeNumber}` : ""}
-                    </p>
-                  )}
                   <h3 className="font-bold text-lg">{(item as HomeCardItem)._isSeriesCard ? (item as HomeCardItem)._seriesTitle : item.title}</h3>
                   <p className="text-xs text-neutral-400">
                     {item.level} • {(item as HomeCardItem)._isSeriesCard ? `${(item as HomeCardItem)._episodeCount} episode${((item as HomeCardItem)._episodeCount || 0) > 1 ? "s" : ""}` : item.duration} • {item.patterns?.length || 0} patron(s) PDF
