@@ -1,0 +1,36 @@
+export function formatSecondsToClock(totalSec?: number | null): string | null {
+  if (typeof totalSec !== "number" || !Number.isFinite(totalSec) || totalSec <= 0) {
+    return null;
+  }
+  const s = Math.round(totalSec);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (h > 0) {
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  }
+  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+}
+
+export function resolveEpisodeDurationLabel(ep: {
+  durationSec?: number | null;
+  duration?: string | number | null;
+}): string {
+  const fromSec = formatSecondsToClock(ep.durationSec);
+  if (fromSec) return fromSec;
+
+  if (typeof ep.duration === "number") {
+    return formatSecondsToClock(ep.duration) || "—";
+  }
+  if (typeof ep.duration === "string") {
+    const trimmed = ep.duration.trim();
+    if (!trimmed) return "—";
+    if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(trimmed)) return trimmed;
+    const num = Number(trimmed);
+    if (Number.isFinite(num) && num > 0) {
+      return formatSecondsToClock(num > 600 ? num : num * 60) || trimmed;
+    }
+    return trimmed;
+  }
+  return "—";
+}

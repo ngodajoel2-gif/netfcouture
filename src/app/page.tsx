@@ -1,4 +1,5 @@
 'use client';
+import { buildSeriesHref } from "@/lib/series-slug";
 import CommunityFeedTab from '@/components/CommunityFeedTab';
 import CommunityGallery from '@/components/CommunityGallery';
 import { FloatingPlanBar } from '@/components/FloatingPlanBar';
@@ -1126,10 +1127,7 @@ export default function NetfcoutureHome() {
             {groupHomeCardsBySeries(catalog).map((item) => (
               <div
                 key={item.id}
-                onClick={() => {
-                  setSelectedVideo(item);
-                  setActiveTab('patterns');
-                }}
+                onClick={() => { const v: any = item; const title = v?._isSeriesCard ? (v._seriesTitle || v.title) : (v?.seriesTitle || v?.title || "serie"); window.location.href = buildSeriesHref(title, v?.id); }}
                 className="group bg-[#15151C] rounded-xl overflow-hidden border border-white/5 hover:border-[#E50914]/60 transition cursor-pointer"
               >
                 <div className="relative aspect-video overflow-hidden bg-black">
