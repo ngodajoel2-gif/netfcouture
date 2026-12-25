@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Download, FileText, Lock, Play, Users } from "lucide-react";
-import { formatSecondsToClock, resolveEpisodeDurationLabel } from "@/lib/duration";
+import { formatSecondsToClock } from "@/lib/duration";
 
 export interface SeriesPattern {
   id: string;
@@ -276,8 +276,6 @@ export default function SeriesPlayerClient({
               <div className="max-h-[460px] overflow-y-auto divide-y divide-white/5">
                 {episodes.map((ep, idx) => {
                   const isActive = ep.id === currentEpisode?.id;
-                  const durationLabel =
-                    liveDurations[ep.id] || resolveEpisodeDurationLabel(ep);
                   return (
                     <button
                       key={ep.id}
@@ -295,9 +293,7 @@ export default function SeriesPlayerClient({
                           {ep.episodeNumber || idx + 1}. {ep.title}
                         </span>
                       </span>
-                      <span className="shrink-0 text-xs tabular-nums text-neutral-400">
-                        {durationLabel}
-                      </span>
+                      {/* durée masquée pour les visiteurs */}
                     </button>
                   );
                 })}
