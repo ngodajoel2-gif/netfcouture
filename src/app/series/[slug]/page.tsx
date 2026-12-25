@@ -36,11 +36,44 @@ async function SeriesRouteContent({ params, searchParams }: PageProps) {
   if (!anchor) notFound();
 
   const anchorSeriesSlug = anchor.seriesTitle ? normalizeSeriesSlug(anchor.seriesTitle) : "";
-  const episodes = anchorSeriesSlug
-    ? rawVideos.filter((v) => v.seriesTitle && normalizeSeriesSlug(v.seriesTitle) === anchorSeriesSlug)
-    : [anchor];
 
-  const seriesTitle = (anchor.seriesTitle || anchor.title || "Série").trim();
+  let episodes: SeriesEpisode[] = [];
+  if (anchorSeriesSlug) {
+    episodes = rawVideos.filter(
+      (v) => v.seriesTitle && normalizeSeriesSlug(v.seriesTitle) === anchorSeriesSlug
+    );
+  }
+
+  // Fallback si seriesTitle n'est pas renseigné sur les autres épisodes
+  if (episodes.length <= 1 && targetSlug) {
+    const prefix = targetSlug.split("-").slice(0, 4).join("-");
+    const byPrefix = rawVideos.filter((v) => {
+      const s = v.seriesTitle ? normalizeSeriesSlug(v.seriesTitle) : "";
+      const t = v.title ? normalizeSeriesSlug(v.title) : "";
+      return (
+        (prefix.length >= 8 && (s.startsWith(prefix) || t.startsWith(prefix))) ||
+        (anchor.category &&
+          v.category === anchor.category &&
+          anchor.level &&
+          v.level === anchor.level &&
+          v.thumbnailUrl &&
+          v.thumbnailUrl === anchor.thumbnailUrl)
+      );
+    });
+    if (byPrefix.length > episodes.length) {
+      episodes = byPrefix;
+    }
+  }
+
+  if (episodes.length === 0) episodes = [anchor];
+
+  const seriesTitle = (
+    anchor.seriesTitle ||
+    episodes.find((v) => v.seriesTitle)?.seriesTitle ||
+    anchor.title ||
+    "Série"
+  ).trim();
+
   const role = String((session as any)?.role || (session as any)?.plan || "").toLowerCase();
   const hasActiveSubscription = Boolean(
     session &&
@@ -54,7 +87,7 @@ async function SeriesRouteContent({ params, searchParams }: PageProps) {
   return (
     <SeriesPlayerClient
       seriesTitle={seriesTitle}
-      episodes={episodes.length > 0 ? episodes : [anchor]}
+      episodes={episodes}
       initialEpisodeId={anchor.id}
       hasActiveSubscription={hasActiveSubscription}
     />
