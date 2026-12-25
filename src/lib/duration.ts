@@ -16,21 +16,23 @@ export function resolveEpisodeDurationLabel(ep: {
   durationSec?: number | null;
   duration?: string | number | null;
 }): string {
-  const fromSec = formatSecondsToClock(ep.durationSec);
-  if (fromSec) return fromSec;
-
-  if (typeof ep.duration === "number") {
-    return formatSecondsToClock(ep.duration) || "—";
-  }
   if (typeof ep.duration === "string") {
     const trimmed = ep.duration.trim();
-    if (!trimmed) return "—";
     if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(trimmed)) return trimmed;
     const secMatch = trimmed.match(/^(\d+)\s*s$/i);
     if (secMatch) return formatSecondsToClock(Number(secMatch[1])) || trimmed;
     const minMatch = trimmed.match(/^(\d+)\s*min$/i);
     if (minMatch) return formatSecondsToClock(Number(minMatch[1]) * 60) || trimmed;
-    return trimmed;
+    if (trimmed) return trimmed;
   }
+
+  if (typeof ep.duration === "number") {
+    const formatted = formatSecondsToClock(ep.duration);
+    if (formatted) return formatted;
+  }
+
+  const fromSec = formatSecondsToClock(ep.durationSec);
+  if (fromSec) return fromSec;
+
   return "—";
 }
