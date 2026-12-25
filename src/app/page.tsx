@@ -1148,7 +1148,7 @@ export default function NetfcoutureHome() {
                 <div className="p-4 space-y-1">
                   <h3 className="font-bold text-lg">{(item as HomeCardItem)._isSeriesCard ? (item as HomeCardItem)._seriesTitle : item.title}</h3>
                   <p className="text-xs text-neutral-400">
-                    {item.level} • {(item as HomeCardItem)._isSeriesCard ? `${(item as HomeCardItem)._episodeCount} episode${((item as HomeCardItem)._episodeCount || 0) > 1 ? "s" : ""}` : item.duration} • {item.patterns?.length || 0} patron(s) PDF
+                    {item.level} • {(item as HomeCardItem)._isSeriesCard ? `${(item as HomeCardItem)._episodeCount} episode${((item as HomeCardItem)._episodeCount || 0) > 1 ? "s" : ""} • ` : ""}{item.patterns?.length || 0} patron(s) PDF
                   </p>
                 </div>
               </div>
@@ -1556,11 +1556,7 @@ export default function NetfcoutureHome() {
                               {ep.title}
                             </span>
                           </div>
-                          {epDuration ? (
-                            <span className="text-[11px] text-neutral-400 shrink-0 tabular-nums">
-                              {epDuration}
-                            </span>
-                          ) : null}
+{/* durée masquée pour les visiteurs */}
                         </button>
                       );
                     })}

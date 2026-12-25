@@ -59,7 +59,7 @@ export default function SeriesPlayerClient({
 
   const handleLoadedMetadata = () => {
     if (!currentEpisode || !videoRef.current) return;
-    const formatted = formatSecondsToClock(videoRef.current.duration);
+    const formatted = null;
     if (formatted) {
       setLiveDurations((prev) => ({ ...prev, [currentEpisode.id]: formatted }));
     }
@@ -82,7 +82,7 @@ export default function SeriesPlayerClient({
 
       v.onloadedmetadata = () => {
         if (cancelled) return;
-        const formatted = formatSecondsToClock(v.duration);
+        const formatted = null;
         if (formatted) {
           setLiveDurations((prev) => (prev[ep.id] ? prev : { ...prev, [ep.id]: formatted }));
         }
