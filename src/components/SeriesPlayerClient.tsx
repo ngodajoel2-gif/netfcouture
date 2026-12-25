@@ -65,6 +65,39 @@ export default function SeriesPlayerClient({
     }
   };
 
+  useEffect(() => {
+    let cancelled = false;
+    const probes: HTMLVideoElement[] = [];
+
+    for (const ep of episodes) {
+      if (!ep.videoUrl) continue;
+      if (!/\.(mp4|webm|ogg|m3u8)(\?|$)/i.test(ep.videoUrl)) continue;
+      if (liveDurations[ep.id]) continue;
+
+      const v = document.createElement("video");
+      v.preload = "metadata";
+      v.muted = true;
+      v.src = ep.videoUrl;
+      probes.push(v);
+
+      v.onloadedmetadata = () => {
+        if (cancelled) return;
+        const formatted = formatSecondsToClock(v.duration);
+        if (formatted) {
+          setLiveDurations((prev) => (prev[ep.id] ? prev : { ...prev, [ep.id]: formatted }));
+        }
+      };
+    }
+
+    return () => {
+      cancelled = true;
+      for (const v of probes) {
+        v.onloadedmetadata = null;
+        v.src = "";
+      }
+    };
+  }, [episodes]);
+
   const allPatterns = useMemo(() => {
     const map = new Map<string, SeriesPattern>();
     for (const ep of episodes) {

@@ -26,10 +26,10 @@ export function resolveEpisodeDurationLabel(ep: {
     const trimmed = ep.duration.trim();
     if (!trimmed) return "—";
     if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(trimmed)) return trimmed;
-    const num = Number(trimmed);
-    if (Number.isFinite(num) && num > 0) {
-      return formatSecondsToClock(num > 600 ? num : num * 60) || trimmed;
-    }
+    const secMatch = trimmed.match(/^(\d+)\s*s$/i);
+    if (secMatch) return formatSecondsToClock(Number(secMatch[1])) || trimmed;
+    const minMatch = trimmed.match(/^(\d+)\s*min$/i);
+    if (minMatch) return formatSecondsToClock(Number(minMatch[1]) * 60) || trimmed;
     return trimmed;
   }
   return "—";
