@@ -19,57 +19,44 @@ async function SeriesRouteContent({ params, searchParams }: PageProps) {
   const [rawVideos, session] = await Promise.all([
     db.video.findMany({
       orderBy: [{ episodeNumber: "asc" }, { createdAt: "asc" }],
-      include: { patterns: true },
-    }) as Promise<SeriesEpisode[]>,
+      include: { patterns: true, series: true },
+    }) as Promise<(SeriesEpisode & { series?: { id: string; title: string } | null })[]>,
     getSessionFromCookies().catch(() => null),
   ]);
+
+  const getVideoSeriesTitle = (v: any) =>
+    String(v?.series?.title || v?.seriesTitle || "").trim();
 
   const anchor =
     (ep ? rawVideos.find((v) => v.id === ep) : undefined) ||
     rawVideos.find((v) => v.id === decodeURIComponent(slug)) ||
     rawVideos.find((v) => {
-      const s = v.seriesTitle ? normalizeSeriesSlug(v.seriesTitle) : "";
+      const s = getVideoSeriesTitle(v) ? normalizeSeriesSlug(getVideoSeriesTitle(v)) : "";
       const t = v.title ? normalizeSeriesSlug(v.title) : "";
       return s === targetSlug || t === targetSlug;
     });
 
   if (!anchor) notFound();
 
-  const anchorSeriesSlug = anchor.seriesTitle ? normalizeSeriesSlug(anchor.seriesTitle) : "";
+  const anchorSeriesId = anchor.seriesId || anchor.series?.id || null;
+  const anchorSeriesTitle = getVideoSeriesTitle(anchor);
+  const anchorSeriesSlug = anchorSeriesTitle ? normalizeSeriesSlug(anchorSeriesTitle) : "";
 
   let episodes: SeriesEpisode[] = [];
-  if (anchorSeriesSlug) {
-    episodes = rawVideos.filter(
-      (v) => v.seriesTitle && normalizeSeriesSlug(v.seriesTitle) === anchorSeriesSlug
-    );
-  }
-
-  // Fallback si seriesTitle n'est pas renseigné sur les autres épisodes
-  if (episodes.length <= 1 && targetSlug) {
-    const prefix = targetSlug.split("-").slice(0, 4).join("-");
-    const byPrefix = rawVideos.filter((v) => {
-      const s = v.seriesTitle ? normalizeSeriesSlug(v.seriesTitle) : "";
-      const t = v.title ? normalizeSeriesSlug(v.title) : "";
-      return (
-        (prefix.length >= 8 && (s.startsWith(prefix) || t.startsWith(prefix))) ||
-        (anchor.category &&
-          v.category === anchor.category &&
-          anchor.level &&
-          v.level === anchor.level &&
-          v.thumbnailUrl &&
-          v.thumbnailUrl === anchor.thumbnailUrl)
-      );
+  if (anchorSeriesId) {
+    episodes = rawVideos.filter((v) => (v.seriesId || v.series?.id) === anchorSeriesId);
+  } else if (anchorSeriesSlug) {
+    episodes = rawVideos.filter((v) => {
+      const s = getVideoSeriesTitle(v);
+      return s && normalizeSeriesSlug(s) === anchorSeriesSlug;
     });
-    if (byPrefix.length > episodes.length) {
-      episodes = byPrefix;
-    }
   }
 
   if (episodes.length === 0) episodes = [anchor];
 
   const seriesTitle = (
-    anchor.seriesTitle ||
-    episodes.find((v) => v.seriesTitle)?.seriesTitle ||
+    anchorSeriesTitle ||
+    episodes.map(getVideoSeriesTitle).find(Boolean) ||
     anchor.title ||
     "Série"
   ).trim();
