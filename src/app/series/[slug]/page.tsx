@@ -10,6 +10,11 @@ interface PageProps {
   searchParams: Promise<{ ep?: string }>;
 }
 
+type SeriesVideoRow = SeriesEpisode & {
+  seriesId?: string | null;
+  series?: { id: string; title: string } | null;
+};
+
 async function SeriesRouteContent({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const { ep } = await searchParams;
@@ -20,11 +25,11 @@ async function SeriesRouteContent({ params, searchParams }: PageProps) {
     db.video.findMany({
       orderBy: [{ episodeNumber: "asc" }, { createdAt: "asc" }],
       include: { patterns: true, series: true },
-    }) as Promise<(SeriesEpisode & { series?: { id: string; title: string } | null })[]>,
+    }) as Promise<SeriesVideoRow[]>,
     getSessionFromCookies().catch(() => null),
   ]);
 
-  const getVideoSeriesTitle = (v: any) =>
+  const getVideoSeriesTitle = (v: SeriesVideoRow) =>
     String(v?.series?.title || v?.seriesTitle || "").trim();
 
   const anchor =
@@ -42,7 +47,7 @@ async function SeriesRouteContent({ params, searchParams }: PageProps) {
   const anchorSeriesTitle = getVideoSeriesTitle(anchor);
   const anchorSeriesSlug = anchorSeriesTitle ? normalizeSeriesSlug(anchorSeriesTitle) : "";
 
-  let episodes: SeriesEpisode[] = [];
+  let episodes: SeriesVideoRow[] = [];
   if (anchorSeriesId) {
     episodes = rawVideos.filter((v) => (v.seriesId || v.series?.id) === anchorSeriesId);
   } else if (anchorSeriesSlug) {
