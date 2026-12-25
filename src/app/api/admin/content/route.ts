@@ -22,6 +22,73 @@ async function isAdminAuthorized(req: NextRequest): Promise<boolean> {
   return user?.role === "ADMIN";
 }
 
+function extractStreamUid(rawUrl: string): string | null {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) return null;
+  if (/^[a-f0-9]{32}$/i.test(trimmed)) return trimmed.toLowerCase();
+  const match = trimmed.match(/([a-f0-9]{32})/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+function formatDurationClock(totalSec: number): string {
+  const s = Math.max(0, Math.round(totalSec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) {
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+async function resolveCloudflareStreamDuration(
+  videoUrl: string,
+  explicitDuration?: unknown,
+  explicitDurationSec?: unknown
+): Promise<{ duration: string; durationSec: number }> {
+  const secFromBody = Number(explicitDurationSec);
+  if (Number.isFinite(secFromBody) && secFromBody > 0) {
+    const durationSec = Math.round(secFromBody);
+    return {
+      duration: explicitDuration ? String(explicitDuration).trim() : formatDurationClock(durationSec),
+      durationSec,
+    };
+  }
+
+  const accountId = (process.env.CF_ACCOUNT_ID || process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+  const token = (process.env.CF_STREAM_TOKEN || process.env.CLOUDFLARE_API_TOKEN || "").trim();
+  const uid = extractStreamUid(videoUrl);
+
+  if (accountId && token && uid) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const res = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/stream/${uid}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+          cache: "no-store",
+        }
+      );
+      if (res.ok) {
+        const json = await res.json().catch(() => null);
+        const cfSec = Number(json?.result?.duration || 0);
+        if (Number.isFinite(cfSec) && cfSec > 0) {
+          const durationSec = Math.round(cfSec);
+          return { duration: formatDurationClock(durationSec), durationSec };
+        }
+      }
+    } catch {
+      // Fallback silencieux si Cloudflare est lent ou si l'encodage vient de démarrer
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const fallbackText = explicitDuration ? String(explicitDuration).trim() : "01:28";
+  return { duration: fallbackText || "01:28", durationSec: 0 };
+}
 export async function GET(req: NextRequest) {
   if (!(await isAdminAuthorized(req))) {
     return NextResponse.json({ error: "Acces refuse" }, { status: 403 });
@@ -96,6 +163,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Titre et URL/UID video requis." }, { status: 400 });
     }
 
+    const resolvedDuration = await resolveCloudflareStreamDuration(videoUrl, body.duration, body.durationSec);
+
     const video = await db.video.create({
       data: {
         title,
@@ -107,8 +176,8 @@ export async function POST(req: NextRequest) {
         level: body.level ? String(body.level).trim() : "Debutant",
         introVideoUrl: body.introVideoUrl ? String(body.introVideoUrl) : null,
         patternPdfUrl: parseDriveResourceLines(body.patternPdfUrl)[0]?.url ?? null,
-        duration: body.duration ? String(body.duration) : "01:28",
-        durationSec: Math.max(0, Number(body.durationSec || 0)),
+        duration: resolvedDuration.duration,
+        durationSec: resolvedDuration.durationSec,
         isStandalone: body.seriesId ? false : true,
         seriesId: body.seriesId ? String(body.seriesId) : null,
         episodeNumber: body.episodeNumber ? Number(body.episodeNumber) : null,
